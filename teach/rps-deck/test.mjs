@@ -784,6 +784,96 @@ test('extract with no selector returns the document unchanged', () => {
   assert.equal(extract(DOC, {}), DOC);
 });
 
+// ── seam 6: prep + check --rps (rps-deck-slide-prep ticket 02) ────────────────
+
+const rpsPath = join(dir, 'rps.md');
+writeFileSync(rpsPath, RPS);
+
+const withSub = (quote, session = 1) => MINIMAL.replace('session: 1', `session: ${session}\nsub-cpmk: "${quote}"`);
+writeFileSync(join(dir, 'sub-ok.md'), withSub('Mahasiswa mampu menjelaskan peran BI.'));
+writeFileSync(join(dir, 'sub-spaced.md'), withSub('Mahasiswa   mampu  menjelaskan peran  BI.'));
+writeFileSync(join(dir, 'sub-paraphrase.md'), withSub('Mahasiswa menjelaskan peran BI secara singkat.'));
+writeFileSync(join(dir, 'sub-nosesi.md'), withSub('Mahasiswa mampu menjelaskan peran BI.', 9));
+
+test('check --rps passes a verbatim sub-cpmk quote', () => {
+  const { status, out } = run(['check', 'sub-ok.md', '--rps', 'rps.md'], dir);
+  assert.equal(status, 0, out);
+  assert.match(out, /2 slides/);
+});
+
+test('check --rps passes a quote with collapsed whitespace — only whitespace is normalised', () => {
+  const { status, out } = run(['check', 'sub-spaced.md', '--rps', 'rps.md'], dir);
+  assert.equal(status, 0, out);
+});
+
+test('check --rps fails a paraphrase, naming both texts', () => {
+  const { status, out } = run(['check', 'sub-paraphrase.md', '--rps', 'rps.md'], dir);
+  assert.equal(status, 1);
+  assert.match(out, /not verbatim/);
+  assert.match(out, /quoted: "Mahasiswa menjelaskan peran BI secara singkat\."/);
+  assert.match(out, /official: "Mahasiswa mampu menjelaskan peran BI\."/);
+});
+
+test('check --rps on a session the RPS lacks fails, naming the sesi', () => {
+  const { status, out } = run(['check', 'sub-nosesi.md', '--rps', 'rps.md'], dir);
+  assert.equal(status, 1);
+  assert.match(out, /sesi 9 not found/);
+});
+
+test('sub-cpmk set without --rps warns and still passes', () => {
+  const { status, out } = run(['check', 'sub-ok.md'], dir);
+  assert.equal(status, 0, out);
+  assert.match(out, /set but not verified/);
+});
+
+test('--rps without a sub-cpmk key hints and passes — old naskah are unaffected', () => {
+  const { status, out } = run(['check', 'ok.md', '--rps', 'rps.md'], dir);
+  assert.equal(status, 0, out);
+  assert.match(out, /no sub-cpmk key/);
+});
+
+const prepCourseDir = mkdtempSync(join(tmpdir(), 'rps-deck-course-'));
+writeFileSync(join(prepCourseDir, 'Sesi 01 - Naskah.md'), MINIMAL);
+
+test('prep prints row, real slot and sesi state in one shot', () => {
+  const { status, out } = run(['prep', '2', rpsPath, prepCourseDir]);
+  assert.equal(status, 0, out);
+  assert.match(out, /sesi 2 · bobot 2%/);
+  assert.match(out, /sub-cpmk : Mahasiswa mampu membandingkan arsitektur\./);
+  assert.match(out, /slot\s*: 18:15 · 105 min/);
+  assert.match(out, /slot-start "18:15", slot-minutes 105/);
+  assert.match(out, /no Sesi 2 files/);
+});
+
+test('prep resolves SDLC start by sesi parity', () => {
+  const { status, out } = run(['prep', '2', rpsPath, prepCourseDir, '--course', 'Software Development Life Cycle']);
+  assert.equal(status, 0, out);
+  assert.match(out, /20:00 · 90 min/);
+  assert.match(out, /parity/);
+});
+
+test('prep without a course or dir leaves the slot unresolved, naming what to pass', () => {
+  const { status, out } = run(['prep', '1', rpsPath]);
+  assert.equal(status, 0, out);
+  assert.match(out, /unresolved/);
+});
+
+test('prep warns when the course is not in slots.json, the way check will refuse', () => {
+  const { status, out } = run(['prep', '1', rpsPath, '--course', 'Underwater Basketweaving']);
+  assert.equal(status, 0, out);
+  assert.match(out, /not in slots\.json/);
+});
+
+writeFileSync(join(prepCourseDir, 'Sesi 02 - Naskah.md'), MINIMAL.replace('session: 1', 'session: 2'));
+
+test('prep reports the sesi state when the naskah exists', () => {
+  const { status, out } = run(['prep', '2', rpsPath, prepCourseDir]);
+  assert.equal(status, 0, out);
+  assert.match(out, /naskah draft/);
+  assert.match(out, /slides no/);
+  assert.match(out, /materi no/);
+});
+
 // ── seam: the stubs content contract ─────────────────────────────────────────
 //
 // rps-deck's artifact is not only deck.mjs — the skill content in stubs/ is what agents

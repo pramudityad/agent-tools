@@ -17,18 +17,27 @@
 
 **Blocked by:** none (independent of ticket 01).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `sub-cpmk:` documented in `FORMAT.md` frontmatter grammar
-- [ ] `check --rps` fails a mismatched quote, passes a whitespace-wrapped identical quote,
+- [x] `sub-cpmk:` documented in `FORMAT.md` frontmatter grammar
+- [x] `check --rps` fails a paraphrased quote, passes one that differs only in whitespace,
       warns when `sub-cpmk:` is set without `--rps`, ignores naskah without the key
-- [ ] `prep` prints row + slot + state in one invocation; SDLC even/odd resolution tested
-- [ ] `SKILL.md` step 1 retires its "run `session` then read the three prose blocks"
-      phrasing in favor of `prep` once ticket 04 rewrites the flow (wiring now, prose then)
-- [ ] All under test.mjs fixtures; no network, no dependencies
+- [x] `prep` prints row + real slot + that sesi's state in one invocation; SDLC even/odd
+      resolution tested
+- [x] SKILL.md wiring: step 1 leads with `prep`, step 4 checks with `--rps`, and the old
+      "built, not yet wired" ticket-10 section now describes the wired state
+- [x] All under test.mjs fixtures; no network, no dependencies
 
 ## Comments
 
-`checkVerbatimSubCpmk` is already exported and tested (slidev-deck ticket 10 built it and
-left it unwired precisely because no call site had both paths). This ticket builds that
-call site.
+The quote lives in frontmatter, which is line-based — so the "line-wrapped quote still
+matches" case is unreachable from the key and the test pins the reachable claim instead:
+extra internal spaces match, punctuation does not.
+
+Two small truths the tests forced out:
+
+- `courseStatus` keys sesi numbers as strings (`'02'`), so `prep`'s state lookup compares
+  `Number(r.n) === n` — a `===` on the raw value silently reports "no Sesi 2 files" for
+  any course dir whose files carry zero-padded sesi numbers.
+- `check --rps` guards for a non-numeric `session` frontmatter with its own error rather
+  than letting `parseRps` report "sesi undefined not found".

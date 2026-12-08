@@ -12,6 +12,8 @@ topic: Pengantar BI & Sistem Pendukung Keputusan
 slot-start: "18:15"      # required for the clock check
 slot-minutes: 105        # required; the last slide must land inside it
 mandate: 30-40           # optional; skipped when deck-type is logistics
+sub-cpmk: "Mahasiswa mampu …"   # optional; the row's Sub-CPMK quoted verbatim —
+                               # check --rps <rps.md> verifies it against the row
 deck-type: teaching      # teaching | logistics
 title-naskah: Naskah Pengampu Sesi 1
 title-materi: Pengantar BI Sesi 1

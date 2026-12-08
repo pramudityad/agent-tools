@@ -75,7 +75,7 @@ flows.
 - [x] Ticket 01: scaffold + shape reference linked from the authoring step; a filled
       scaffold passes `check`; stubs content-contract test ships; frontmatter comment
       parsing fixed to match FORMAT.md (done)
-- [ ] Ticket 02: `check --rps` + `sub-cpmk:` wired, `prep` verb, all under test
+- [x] Ticket 02: `check --rps` + `sub-cpmk:` wired, `prep` verb, all under test (done)
 - [ ] Ticket 03: advisories calibrated on real naskah, exit code unchanged
 - [ ] Ticket 04: SKILL.md fast path + gates; cakrawala and AGENTS.md synced; no stale
       six-step text anywhere

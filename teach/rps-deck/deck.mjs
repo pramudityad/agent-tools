@@ -538,6 +538,22 @@ export function courseStatus(courseDir) {
   });
 }
 
+/**
+ * Reads the course name from the newest naskah in a course dir — the same frontmatter
+ * authority `check`'s slot truth trusts. `prep` uses it to resolve the real slot before
+ * any naskah for the target sesi exists.
+ */
+function courseFromDir(courseDir) {
+  const naskah = readdirSync(courseDir)
+    .map((f) => /^Sesi (\d+) - Naskah\.md$/.exec(f))
+    .filter(Boolean)
+    .sort((a, b) => Number(a[1]) - Number(b[1]))
+    .pop();
+  if (!naskah) return undefined;
+  const { frontmatter } = parseSpec(readFileSync(join(courseDir, naskah[0]), 'utf8'));
+  return frontmatter.course || undefined;
+}
+
 // ── slot truth (ADR 0008) ───────────────────────────────────────────────────────
 //
 // The real slot lives in `slots.json`, beside this file, keyed by the naskah's `course`
@@ -721,7 +737,7 @@ export function extract(text, { section, lines } = {}) {
 
 // ── cli ───────────────────────────────────────────────────────────────────────
 
-const OPTION_KEYS = new Set(['section', 'lines']);
+const OPTION_KEYS = new Set(['section', 'lines', 'rps', 'course']);
 
 function parseArgs(argv) {
   const flags = new Set();
@@ -746,9 +762,13 @@ function parseArgs(argv) {
 
 const USAGE = `rps-deck — build session decks from a naskah you author and review
 
+  prep     <n> <rps.md> [course-dir]   one shot: session row, real slot, sesi state
+                                        (course from --course or a sibling naskah)
   session  <n> <rps.md>              read the RPS contract for one session
   restamp  <naskah.md>               recompute every clock stamp from DUR
-  check    <naskah.md>               validate the naskah
+  check    <naskah.md> [--rps <rps.md>]
+                                      validate the naskah; a set sub-cpmk key is
+                                      verified verbatim against the RPS row
   render   <naskah.md>               emit the student-facing Materi.md
   approve  <naskah.md>               stamp approval, bound to the content hash
   build    <naskah.md>               requires approval; emits "<course> - Sesi NN - Slides.md/.pdf/.pptx"
@@ -775,6 +795,23 @@ function loadNaskah(path) {
   return { text, spec, errors };
 }
 
+/** Prints the session-row block `session` and `prep` share: row, rubric, prose blocks. */
+function printSession({ row, rubric, blocks }) {
+  console.log(`✓ sesi ${row.sesi} · bobot ${row.bobot} · CPMK ${row.cpmk}   (line ${row.line})`);
+  console.log(`    sub-cpmk : ${row.subCpmk}`);
+  console.log(`    penilaian: ${row.penilaian}`);
+  console.log(`    metode   : ${row.metode}`);
+  console.log(`    materi   : ${row.materiTopics.length} topik`);
+  for (const topic of row.materiTopics) console.log(`               · ${topic}`);
+  if (rubric.length) {
+    console.log(`✓ rubrik   : ${rubric.map((r) => `${r.kriteria} ${r.bobot}`).join(' · ')}`);
+  }
+  console.log('› blok prosa — baca sendiri, tidak diparse:');
+  for (const [name, line] of Object.entries(blocks)) {
+    console.log(`    ${name.padEnd(10)} line ${line}`);
+  }
+}
+
 const cmdSession = ({ args }) => {
   const [number, rpsPath] = [Number(args[0]), args[1]];
   if (!number || !rpsPath) {
@@ -788,19 +825,59 @@ const cmdSession = ({ args }) => {
     console.error(`  ✗ ${err.message}`);
     return 1;
   }
-  const { row, rubric, blocks } = parsed;
-  console.log(`✓ sesi ${row.sesi} · bobot ${row.bobot} · CPMK ${row.cpmk}   (line ${row.line})`);
-  console.log(`    sub-cpmk : ${row.subCpmk}`);
-  console.log(`    penilaian: ${row.penilaian}`);
-  console.log(`    metode   : ${row.metode}`);
-  console.log(`    materi   : ${row.materiTopics.length} topik`);
-  for (const topic of row.materiTopics) console.log(`               · ${topic}`);
-  if (rubric.length) {
-    console.log(`✓ rubrik   : ${rubric.map((r) => `${r.kriteria} ${r.bobot}`).join(' · ')}`);
+  printSession(parsed);
+  return 0;
+};
+
+/**
+ * The first command of a prep run: what `session` prints, plus the real slot resolved
+ * through the same chain `check` trusts (course → slots.json, SDLC parity included), plus
+ * that sesi's own state. The course comes from `--course` or from a sibling naskah's
+ * frontmatter — the one authority the rest of the toolkit already reads.
+ */
+const cmdPrep = ({ args, options }) => {
+  const [number, rpsPath, courseDir] = [Number(args[0]), args[1], args[2]];
+  if (!number || !rpsPath) {
+    console.error('  ✗ usage: prep <n> <rps.md> [course-dir] [--course "Name"]');
+    return 1;
   }
-  console.log('› blok prosa — baca sendiri, tidak diparse:');
-  for (const [name, line] of Object.entries(blocks)) {
-    console.log(`    ${name.padEnd(10)} line ${line}`);
+  let parsed;
+  try {
+    parsed = parseRps(readFileSync(rpsPath, 'utf8'), number);
+  } catch (err) {
+    console.error(`  ✗ ${err.message}`);
+    return 1;
+  }
+  printSession(parsed);
+
+  const course = options.course || (courseDir && courseFromDir(courseDir));
+  if (course) {
+    const entry = loadSlots()[course];
+    if (!entry) {
+      console.log(`  ~ course "${course}" is not in slots.json — check will refuse; ask the lecturer for the real slot`);
+    } else {
+      const real = realSlot(entry, number);
+      const parity = entry.oddStart ? ` (start by sesi parity: odd ${entry.oddStart}, even ${entry.evenStart})` : '';
+      console.log(`✓ slot    : ${real.start} · ${real.minutes} min${parity}`);
+      console.log(`           frontmatter: slot-start "${real.start}", slot-minutes ${real.minutes}`);
+    }
+  } else {
+    console.log('  ~ real slot unresolved — pass the course dir (or --course) to resolve it');
+  }
+
+  if (courseDir) {
+    let row;
+    try {
+      row = courseStatus(courseDir).find((r) => Number(r.n) === number);
+    } catch (err) {
+      console.error(`  ✗ ${err.message}`);
+      return 1;
+    }
+    if (row) {
+      console.log(`✓ sesi ${row.n}  : naskah ${row.naskah} · slides ${row.slides ? 'yes' : 'no'} · materi ${row.materi ? 'yes' : 'no'}`);
+    } else {
+      console.log(`✓ sesi ${number}  : no Sesi ${number} files in ${basename(courseDir)} — nothing authored yet`);
+    }
   }
   return 0;
 };
@@ -825,7 +902,7 @@ const cmdRestamp = ({ args }) => {
   return 0;
 };
 
-const cmdCheck = ({ args }) => {
+const cmdCheck = ({ args, options }) => {
   const path = args[0];
   if (!path) {
     console.error('  ✗ no naskah given');
@@ -833,6 +910,26 @@ const cmdCheck = ({ args }) => {
   }
   const { spec, errors } = loadNaskah(path);
   const allErrors = [...errors, ...checkSlotTruth(spec.frontmatter, loadSlots())];
+  // Verbatim sub-CPMK (rps-deck-slide-prep ticket 02): the frontmatter `sub-cpmk:` key is
+  // the one fixed place a quote lives; `--rps` hands check the contract to verify it
+  // against. Without --rps the key warns instead of silently passing as verified.
+  if (typeof spec.frontmatter['sub-cpmk'] === 'string') {
+    const quoted = spec.frontmatter['sub-cpmk'];
+    if (!options.rps) {
+      console.log('  ~ sub-cpmk is set but not verified — pass --rps <rps.md> to check it verbatim');
+    } else if (!Number.isInteger(spec.frontmatter.session)) {
+      allErrors.push({ line: 0, slide: 0, message: 'sub-cpmk needs a numeric "session" frontmatter to find the RPS row' });
+    } else {
+      try {
+        const { row } = parseRps(readFileSync(options.rps, 'utf8'), spec.frontmatter.session);
+        allErrors.push(...checkVerbatimSubCpmk(quoted, row.subCpmk));
+      } catch (err) {
+        allErrors.push({ line: 0, slide: 0, message: `sub-cpmk: ${err.message}` });
+      }
+    }
+  } else if (options.rps) {
+    console.log('  ~ --rps given but the naskah carries no sub-cpmk key — nothing to verify');
+  }
   if (allErrors.length) {
     console.error(`✗ ${basename(path)} — ${allErrors.length} problem(s)`);
     reportErrors(allErrors);
@@ -1011,6 +1108,7 @@ const cmdScan = ({ command, args, options }) => {
 };
 
 const COMMANDS = {
+  prep: cmdPrep,
   session: cmdSession,
   restamp: cmdRestamp,
   check: cmdCheck,

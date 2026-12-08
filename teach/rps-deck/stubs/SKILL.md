@@ -46,13 +46,16 @@ Each ends on a checkable criterion. Do not move on before it holds.
 ### 1. Read the contract
 
 ```sh
-deck.mjs session <n> <rps.md>
+deck.mjs prep <n> <rps.md> [course-dir]
 ```
 
-Prints the session row and rubric, and reports the line numbers of **Bobot Penilaian**,
+One command: the session row and rubric, the line numbers of **Bobot Penilaian**,
 **Ketentuan Penilaian** and **Pustaka** — read those three yourself; they are prose, not
-fields. `session` parses Markdown tables only; if the approved contract is a `.docx` and
-`session` reports "not found", check for a Markdown mirror and sync its row first.
+fields — the real slot (resolved from `slots.json`, SDLC parity included, exactly what the
+naskah's frontmatter must carry), and that sesi's naskah state. The course is read from a
+sibling naskah's `course:` frontmatter, or `--course "Name"`. (`session <n> <rps.md>`
+prints the row alone.) Both parse Markdown tables only; if the approved contract is a
+`.docx` and they report "not found", check for a Markdown mirror and sync its row first.
 
 *Done when:* you can state the session's bobot, sub-CPMK, penilaian, metode and Materi
 topics without looking again.
@@ -99,8 +102,12 @@ then let the tool own the clock:
 
 ```sh
 deck.mjs restamp "Sesi NN - Naskah.md"    # Σ DUR must equal the slot
-deck.mjs check   "Sesi NN - Naskah.md"
+deck.mjs check   "Sesi NN - Naskah.md" --rps <rps.md>
 ```
+
+Quote the RPS row's Sub-CPMK verbatim in the frontmatter key `sub-cpmk:` — with `--rps`,
+`check` verifies it: whitespace is normalised, punctuation is not, so a dropped trailing
+period is a real mismatch. A naskah without the key is unaffected.
 
 The refit itself is judgement: which segment loses minutes depends on the note's instructor
 notes, and those protect things the arithmetic cannot see. Record the cuts as prose in the
@@ -215,16 +222,12 @@ picked by the naskah's `session` field parity; a naskah with no numeric `session
 fails asking for one instead of guessing. This is in addition to, not instead of, the
 existing Σ DUR = slot-minutes check — this one validates that slot-minutes itself is real.
 
-## Verbatim sub-CPMK (ticket 10) — built, not yet wired into `check`
+## Verbatim sub-CPMK (ticket 10)
 
-`checkVerbatimSubCpmk(quoted, official)` compares a naskah's quoted sub-CPMK against the
-RPS row's `subCpmk` text, whitespace-normalised (collapsed and trimmed, so a line-wrapped
-quote still matches a single-line one) — punctuation is not normalised, so a dropped
-trailing period is a real mismatch, not a false positive. It is a pure function, tested
-directly; `check <naskah.md>` does not call it yet, because `check` only ever receives a
-naskah path, never an RPS path, at the same call — there is no session/course-aware lookup
-today that hands it both. There is also no one fixed place a naskah's sub-CPMK quote lives
-(no `sub-cpmk:` frontmatter key, no marked section) — it appears as free prose, worded
-differently per course, so nothing safe to grep automatically. Run `checkVerbatimSubCpmk`
-by hand against a naskah's quoted sentence and the RPS row's `parseRps(...).row.subCpmk`
-until a real call site hands `check` both paths at once.
+`check <naskah.md> --rps <rps.md>` compares the naskah's `sub-cpmk:` frontmatter — the one
+fixed place a quote lives — against the RPS row's `subCpmk` text, whitespace-normalised
+(collapsed and trimmed, so extra internal spaces still match). Punctuation is not
+normalised, so a dropped trailing period is a real mismatch, not a false positive.
+`sub-cpmk:` set without `--rps` prints a not-verified warning and still passes; a naskah
+without the key is unaffected. `prep <n> <rps.md>` prints the row's sub-cpmk line to copy
+from.
