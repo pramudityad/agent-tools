@@ -690,6 +690,37 @@ export function checkVerbatimSubCpmk(quoted, official) {
   }];
 }
 
+// ── slide-level load advisories (rps-deck-slide-prep ticket 03) ───────────────
+//
+// Mechanical proxies for slide-level load, calibrated on the shipped corpus (42 naskah,
+// 986 slides — words p50/p90: 67/122, table data rows 0/5, list items 2/4; measurement
+// and ruling in the ticket). Each threshold sits at its proxy's worst decile, so an
+// advisory means "heavier than ~90% of what has already shipped" — nothing more. They
+// never fail and never gate build: one-idea-per-slide is a judgement, this surfaces its
+// numbers. Dense Contoh tables on HOLD lab slides are pattern-legal; the advisory names
+// the count, the reviewer decides.
+
+export const LOAD_THRESHOLDS = { words: 120, rows: 5, items: 4 };
+const TABLE_SEPARATOR = /^\|[\s:|-]+\|$/;
+
+/** Per-slide load proxies: KONTEN word count, table data rows, list items. */
+export function slideLoadAdvisories(spec) {
+  const advisories = [];
+  for (const s of spec.slides) {
+    if (!s.konten) continue;
+    const lines = s.konten.split('\n');
+    const pipe = lines.filter((l) => l.trim().startsWith('|'));
+    const seps = pipe.filter((l) => TABLE_SEPARATOR.test(l.trim()));
+    const words = lines.filter((l) => !TABLE_SEPARATOR.test(l.trim())).map((l) => l.replace(/\|/g, ' ')).join(' ').split(/\s+/).filter(Boolean).length;
+    const rows = Math.max(0, pipe.length - seps.length - (pipe.length > seps.length + 1 ? 1 : 0));
+    const items = lines.filter((l) => /^\s*([-*]|\d+[.)])\s/.test(l)).length;
+    if (words > LOAD_THRESHOLDS.words) advisories.push({ slide: s.n, message: `KONTEN is ${words} words — shipped-corpus 90th percentile is 122` });
+    if (rows > LOAD_THRESHOLDS.rows) advisories.push({ slide: s.n, message: `table carries ${rows} data rows — corpus 90th percentile is 5; dense tables belong on HOLD slides` });
+    if (items > LOAD_THRESHOLDS.items) advisories.push({ slide: s.n, message: `list carries ${items} items — corpus 90th percentile is 4` });
+  }
+  return advisories;
+}
+
 // ── extraction ────────────────────────────────────────────────────────────────
 //
 // Sanitising a 989-line implementation plan produces a 989-line file, which is not what
@@ -938,6 +969,11 @@ const cmdCheck = ({ args, options }) => {
   console.log(`✓ ${basename(path)} — ${spec.slides.length} slides, clock consistent`);
   const open = spec.slides.filter((s) => s.flag);
   if (open.length) console.log(`  ⚠ ${open.length} open FLAG(s)`);
+  const advisories = slideLoadAdvisories(spec);
+  if (advisories.length) {
+    console.log(`  ~ ${advisories.length} load advisory(ies) — never block; numbers for the one-idea judgement:`);
+    for (const a of advisories) console.log(`      slide ${a.slide}: ${a.message}`);
+  }
   return 0;
 };
 

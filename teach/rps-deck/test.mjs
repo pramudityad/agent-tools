@@ -23,7 +23,7 @@ function run(args, cwd, extraEnv = {}) {
   }
 }
 
-import { parseSpec, validate, renderSlidev, scanResiduals, restamp, renderMateri, approve, approvalState, parseRps, extract, applyMap, checkSlotTruth, checkVerbatimSubCpmk } from './deck.mjs';
+import { parseSpec, validate, renderSlidev, scanResiduals, restamp, renderMateri, approve, approvalState, parseRps, extract, applyMap, checkSlotTruth, checkVerbatimSubCpmk, slideLoadAdvisories, LOAD_THRESHOLDS } from './deck.mjs';
 
 let passed = 0;
 const failed = [];
@@ -872,6 +872,59 @@ test('prep reports the sesi state when the naskah exists', () => {
   assert.match(out, /naskah draft/);
   assert.match(out, /slides no/);
   assert.match(out, /materi no/);
+});
+
+// ── seam 7: slide-load advisories (rps-deck-slide-prep ticket 03) ──────────────
+
+const HEAVY = `---
+course: Business Intelligence Systems
+session: 1
+slot-start: "18:15"
+slot-minutes: 105
+---
+
+### SLIDE 1 · Dapur
+**VISUAL** — banyak.
+**KONTEN**
+${'kata '.repeat(150).trim()}
+
+| a | b |
+| :--- | :--- |
+${'| x | y |\n'.repeat(9)}- satu
+${'- item\n'.repeat(6)}**NOTES** \`[min 000 · 18:15]\` n
+`;
+
+// 184 is the true count under the metric: the separator row is excluded and `|` becomes a
+// space before splitting, so the fixture measures 150 + `| a | b |` (2) + 9 × `| x | y |`
+// (18) + `- satu` (2) + 6 × `- item` (12). The old 177 expectation predated pipe stripping.
+test('advisories fire past each threshold and name the measured number', () => {
+  const advisories = slideLoadAdvisories(parseSpec(HEAVY));
+  assert.equal(advisories.length, 3);
+  assert.match(advisories[0].message, /184 words/);
+  assert.match(advisories[1].message, /9 data rows/);
+  assert.match(advisories[2].message, /7 items/);
+});
+
+test('a normal spec raises no advisory', () => {
+  assert.deepEqual(slideLoadAdvisories(parseSpec(MINIMAL)), []);
+});
+
+// The threshold is not invented: 120 is the corpus 90th-percentile word count after pipes
+// are stripped (measured 67/90/122 at p50/p75/p90). The message must keep naming the
+// measurement it was set from, and the constant must stay that number.
+test('the word threshold is the measured worst decile and the message says so', () => {
+  assert.equal(LOAD_THRESHOLDS.words, 120);
+  const [word] = slideLoadAdvisories(parseSpec(HEAVY));
+  assert.match(word.message, /90th percentile is 122/);
+});
+
+writeFileSync(join(dir, 'heavy.md'), HEAVY);
+
+test('check prints load advisories and still exits 0', () => {
+  const { status, out } = run(['check', 'heavy.md'], dir);
+  assert.equal(status, 0, out);
+  assert.match(out, /load advisory/);
+  assert.match(out, /slide 1: KONTEN is 184 words/);
 });
 
 // ── seam: the stubs content contract ─────────────────────────────────────────
