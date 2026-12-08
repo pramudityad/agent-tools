@@ -4,7 +4,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$ROOT/.." && pwd)"
+REPO_ROOT="$(cd "$ROOT/../.." && pwd)"
 MARKER="## rise-ops"
 
 # Hermes groups skills into category directories; Claude and pi keep them flat.
@@ -35,8 +35,8 @@ chmod +x "$ROOT/ops.mjs"
 echo "✓ rise-ops → ~/.local/bin/rise-ops"
 
 # Symlinks the skill into ~/.agents/skills/rise-ops and every present agent's own skills
-# dir — see docs/adr/0001 and ../link-skills.sh's own header for the scheme.
-bash "$REPO_ROOT/link-skills.sh" rise-ops "$HERMES_CATEGORY"
+# dir — see docs/adr/0001 and ../../link-skills.sh's own header for the scheme.
+bash "$REPO_ROOT/link-skills.sh" teach/rise-ops "$HERMES_CATEGORY"
 
 append_agents_md "$HOME/.claude"  "$HOME/.claude/AGENTS.md"                   "claude AGENTS.md"
 append_agents_md "$HOME/.codex"   "$HOME/.codex/AGENTS.md"                    "codex"

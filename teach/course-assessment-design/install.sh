@@ -10,10 +10,10 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$ROOT/.." && pwd)"
+REPO_ROOT="$(cd "$ROOT/../.." && pwd)"
 
 # Hermes groups skills into category directories; the Hermes original lived under "teaching".
 HERMES_CATEGORY="${HERMES_CATEGORY:-teaching}"
 
-bash "$REPO_ROOT/link-skills.sh" course-assessment-design "$HERMES_CATEGORY"
+bash "$REPO_ROOT/link-skills.sh" teach/course-assessment-design "$HERMES_CATEGORY"
 exit 0

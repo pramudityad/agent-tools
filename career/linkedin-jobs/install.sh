@@ -4,7 +4,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$ROOT/.." && pwd)"
+REPO_ROOT="$(cd "$ROOT/../.." && pwd)"
 MARKER="## LinkedIn Jobs"
 
 # Hermes groups skills into category directories; Claude and pi keep them flat.
@@ -53,8 +53,8 @@ echo "Installing linkedin-jobs pointers from $ROOT"
 validate_frontmatter
 
 # Symlinks the skill into ~/.agents/skills/linkedin-jobs and every present agent's own
-# skills dir — see docs/adr/0001 and ../link-skills.sh's own header for the scheme.
-bash "$REPO_ROOT/link-skills.sh" linkedin-jobs "$HERMES_CATEGORY"
+# skills dir — see docs/adr/0001 and ../../link-skills.sh's own header for the scheme.
+bash "$REPO_ROOT/link-skills.sh" career/linkedin-jobs "$HERMES_CATEGORY"
 
 [ -d "$HOME/.codex" ] && append_agents_md "$HOME/.codex/AGENTS.md" "codex"
 [ -d "$HOME/.hermes" ] && append_agents_md "$HOME/.hermes/AGENTS.md" "hermes"

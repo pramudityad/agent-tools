@@ -3,7 +3,7 @@
 # upgrade. Only touches agents that are actually present on this machine.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$ROOT/.." && pwd)"
+REPO_ROOT="$(cd "$ROOT/../.." && pwd)"
 MARKER="## sin-think toolkit"
 
 # Hermes groups skills into category directories; Claude and pi keep them flat.
@@ -48,8 +48,8 @@ PY
 validate_frontmatter
 
 # Symlinks the skill into ~/.agents/skills/sin-think and every present agent's own skills
-# dir — see docs/adr/0001 and ../link-skills.sh's own header for the scheme.
-bash "$REPO_ROOT/link-skills.sh" sin-think "$HERMES_CATEGORY"
+# dir — see docs/adr/0001 and ../../link-skills.sh's own header for the scheme.
+bash "$REPO_ROOT/link-skills.sh" engineer/sin-think "$HERMES_CATEGORY"
 
 [ -d "$HOME/.codex" ] && append_agents_md "$HOME/.codex/AGENTS.md" "codex"
 [ -d "$HOME/.hermes" ] && append_agents_md "$HOME/.hermes/AGENTS.md" "hermes"
