@@ -5,6 +5,14 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$ROOT/../.." && pwd)"
+
+# Archived: nothing installs from archive/ (see ../../README.md). The guard keys on this
+# script's own location, so it stops firing once the tool is moved back under its topic
+# folder to revive it.
+case "$ROOT" in
+  */archive/*) echo "✗ this tool is archived — see archive/README.md; nothing installs from archive/" >&2; exit 1 ;;
+esac
+
 MARKER="## Learn toolkit"
 
 # Hermes groups skills into category directories; Claude and pi keep them flat.

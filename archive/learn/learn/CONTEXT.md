@@ -1,5 +1,10 @@
 # Learning Toolkit
 
+> **Archived 2026-12-08.** Retired by the owner; kept for reference only. Not installed — its
+> skill links and agent `AGENTS.md` blocks are removed, and nothing new builds against it (see
+> [`../../README.md`](../../README.md) for the archive contract). To revive, move this
+> directory back under its `learn/` topic folder and re-run its installer.
+
 Teaching one person a hierarchically-structured subject, and keeping honest records of
 what they have actually demonstrated. These terms are load-bearing: the whole toolkit
 turns on the difference between what was *observed* of the learner and what a model

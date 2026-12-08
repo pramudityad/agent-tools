@@ -1,5 +1,10 @@
 # orch — context
 
+> **Archived 2026-12-08.** Retired by the owner; kept for reference only. Not installed — its
+> skill links, `~/.local/bin` entry, and agent `AGENTS.md` blocks are removed, and nothing new
+> builds against it (see [`../README.md`](../README.md) for the archive contract). To revive,
+> move this directory back to the repo root and re-run its installer.
+
 Facts and vocabulary an agent needs before running this tool. Read `../CONTEXT-MAP.md` first
 for how this tool fits alongside its siblings.
 
