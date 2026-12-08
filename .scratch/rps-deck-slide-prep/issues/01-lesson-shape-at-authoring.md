@@ -10,7 +10,7 @@ removal) are repaired so the review pass and the grammar agree.
 
 **Blocked by:** none.
 
-**Status:** done
+**Status:** done (commit 4373742)
 
 - [x] `references/lesson-shape.md` — the arc in writing order, mapped to FORMAT grammar
       fields, with the tight-slot cut order and the Sesi 1 variant
