@@ -85,7 +85,7 @@ Both non-empty = the record is in. Verified on WAD Sesi 5 (`49632850-4ede-4191-a
 | 5 | `Sesi 05 - Slides.pdf` | drafted, held for review |
 
 Two Tugas files that never existed were reconstructed from the students' own submissions in
-`~/Downloads` — see `course-assessment-design` → `references/session-tugas-patterns.md`.
+`~/Downloads` — see the `cakrawala` skill's `references/session-tugas-patterns.md`.
 
 ## Pitfalls
 

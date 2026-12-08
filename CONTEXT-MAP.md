@@ -14,15 +14,23 @@ vault's `Logs/` / `docs/` layer), and lifecycle made visible by folder.
 
 ## Topics
 
-### `teach/` — teaching
+### `teach/` — teaching (the lecturer's job)
+
+Everything here serves one job: the owner as a part-time lecturer running Cakrawala
+sesi — building material, authoring and grading tugas, and recording the sesi in RISE.
+Teaching *the owner* (the tutoring toolkit) lives in its own topic below.
 
 | Context | What it does | Docs |
 | :--- | :--- | :--- |
-| [`teach/cakrawala/`](teach/cakrawala/CONTEXT.md) | Routes one Cakrawala sesi to the right sibling tool — `rps-deck`, `rise-ops`, `orch`. Skill only: no CLI, no state, a deliberate exception to the house shape | `CONTEXT.md` |
-| [`teach/course-assessment-design/`](teach/course-assessment-design/stubs/SKILL.md) | Designs the graded artifact for a Cakrawala course — UTS/UAS briefs, DoD, rubrics, the prodi naskah soal, RISE Tugas text. Skill only, same shape as `cakrawala`; a separate context only because `link-skills.sh` links one `stubs/` per tool name and `teach/cakrawala/stubs/` already holds the router | `stubs/SKILL.md` |
-| [`teach/learn/`](teach/learn/CONTEXT.md) | Teaching one person a hierarchically-structured subject, keeping honest records of what they have actually demonstrated | `CONTEXT.md` |
+| [`teach/cakrawala/`](teach/cakrawala/CONTEXT.md) | Routes one Cakrawala sesi to the right sibling tool — `rps-deck`, `rise-ops`, `orch` — and owns the graded-artifact design (UTS/UAS briefs, DoD, rubrics, the prodi naskah soal, RISE Tugas text), folded into the router skill from `course-assessment-design`. Skill only: no CLI, no state, a deliberate exception to the house shape | `CONTEXT.md` |
 | [`teach/rps-deck/`](teach/rps-deck/CONTEXT.md) | Builds instructor and student session decks from a spec the lecturer has reviewed | `CONTEXT.md`, `FORMAT.md`, `SANITISE.md` |
 | [`teach/rise-ops/`](teach/rise-ops/CONTEXT.md) | Running and recording a Cakrawala sesi in the RISE portal: attendance, berita acara, session open/close. Never touches SIAKAD | `CONTEXT.md`, `CONTRACT.md`, `docs/adr/` |
+
+### `learn/` — self-learning
+
+| Context | What it does | Docs |
+| :--- | :--- | :--- |
+| [`learn/learn/`](learn/learn/CONTEXT.md) | Teaching one person a hierarchically-structured subject, keeping honest records of what they have actually demonstrated. The owner as *learner*, not lecturer — hence its own topic | `CONTEXT.md` |
 
 ### `engineer/` — software craft
 
@@ -70,10 +78,10 @@ contract above.
   and `graphify` as steps in a recipe rather than reimplementing any of them — read the
   context it is dispatching to as well as `orch/CONTEXT.md`. (`graphify` is vault-side, not a
   repo tool; see `.scratch/repo-restructure/issues/07-vault-side-recipes.md` for its stale paths.)
-- **`cakrawala` and `course-assessment-design` are siblings.** The router's UTS/UAS on-ramp
-  merges onto `course-assessment-design` for how the graded artifact is shaped; it is a
-  separate top-level context only because the shared skill linker links one `stubs/` per tool
-  name, not because the two are unrelated.
+- **`cakrawala` owns the graded-artifact design.** What was the `course-assessment-design`
+  context (UTS/UAS briefs, DoD, rubrics, the prodi naskah soal, RISE Tugas text) is folded
+  into the router's own skill as its Part 2 — one entry point in the agent picker; the
+  former context was a linker-constraint workaround, retired when the owner chose the fold.
 
 ## House conventions
 
@@ -82,7 +90,7 @@ Every active tool in this repo follows the same shape:
 - `<topic>/<tool>/<tool>.mjs` — zero-dependency single file. No `node_modules`, no build step.
 - `test.mjs` — run by `install.sh`, which **refuses to install if the tests fail**.
 - `install.sh` — idempotent; symlinks the CLI into `~/.local/bin`, calls the shared
-  [`link-skills.sh`](link-skills.sh) with its **topic-prefixed path** (e.g. `teach/learn`) — the
+  [`link-skills.sh`](link-skills.sh) with its **topic-prefixed path** (e.g. `learn/learn`) — the
   skill is always linked under the tool's bare name — into `~/.agents/skills/<tool>` and into
   each agent that is actually present (`~/.claude`, `~/.pi`, `~/.hermes`) — see
   [`docs/adr/0001`](docs/adr/0001-skills-reach-agents-by-symlink.md) — and marker-guards an

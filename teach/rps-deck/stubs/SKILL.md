@@ -26,7 +26,7 @@ toolkit is course-agnostic on purpose; per-course facts — real slot lengths, h
 to sessions, the sanitisation names in use — live there, not here.
 
 **Not a deck?** Course-level graded artifacts — UTS/UAS briefs, DoD checklists, rubrics, the
-RISE Tugas text — are a different class of work; see the `course-assessment-design` skill.
+RISE Tugas text — are a different class of work; see the `cakrawala` skill's assessment-design part (Part 2).
 
 ## Which artifact "the deck" means
 

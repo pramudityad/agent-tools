@@ -2,21 +2,25 @@
 name: cakrawala
 description: >
   Use for a whole-sesi or "what's next" request — "siapkan sesi berikutnya", "sesi 08 BI
-  dari awal sampai tutup", "apa yang belum beres", "tutup sesi kemarin BI". Routes the
-  request across the sesi flow (prep, run, close) and its on-ramps (susulan Tugas, batch
-  publish, UTS/UAS). NOT for a single `rps-deck` or `rise-ops` verb — "buat slide sesi 8",
-  "brief kelas besok", "isi absen sesi 3" — those load that tool's own skill directly; this
-  one would only get in the way.
+  dari awal sampai tutup", "apa yang belum beres", "tutup sesi kemarin BI" — and for
+  designing a graded artifact: UTS/UAS briefs, DoD checklists, rubrics, the prodi naskah
+  soal, or the RISE Tugas text students read. Routes the request across the sesi flow
+  (prep, run, close) and its on-ramps (susulan Tugas, batch publish, UTS/UAS). NOT for a
+  single `rps-deck` or `rise-ops` verb — "buat slide sesi 8", "brief kelas besok", "isi
+  absen sesi 3" — those load that tool's own skill directly; this one would only get in
+  the way.
 ---
 
 # cakrawala
 
-A router, not a tool: no CLI, no state of its own. Read `~/.agent-tools/teach/cakrawala/CONTEXT.md`
-first for **sesi flow** and **on-ramp**, and the vault's
-`02-Projects/Cakrawala/CONTEXT.md` for course-level vocabulary (**Sesi**, **Sesi NN note**,
-**Slot**) before routing anything.
+A router, not a tool: no CLI, no state of its own — with one owned discipline. Read
+`~/.agent-tools/teach/cakrawala/CONTEXT.md` first for **sesi flow** and **on-ramp**, and the
+vault's `02-Projects/Cakrawala/CONTEXT.md` for course-level vocabulary (**Sesi**, **Sesi NN
+note**, **Slot**) before routing anything. Part 1 below routes; Part 2 is the graded-artifact
+design discipline (UTS/UAS, Tugas, rubrics) this context owns — folded in from the former
+`course-assessment-design` sibling.
 
-## The sesi flow: prep → run → close
+## Part 1 — the sesi flow: prep → run → close
 
 One sesi travels prep → run → close. Each step names the sibling tool's verb; read that
 tool's own skill for how to use it — this section only says which one and in what order.
@@ -53,10 +57,9 @@ A situation that starts outside the sesi flow and merges onto it.
 - **Batch publish** — "upload materi 1-5", "upload tugas 1-2": read what RISE already
   carries before uploading anything, so a re-run does not add a duplicate row. See
   `references/batch-publish-recipe.md`.
-- **UTS/UAS** — merges onto the `course-assessment-design` skill
-  (`~/.agent-tools/teach/course-assessment-design/stubs/SKILL.md` — its own linked context, see
-  `CONTEXT-MAP.md`) for how the graded artifact is shaped. If it is not installed yet, say so
-  rather than improvising the assessment design here.
+- **UTS/UAS** — the graded artifact itself (brief, DoD, rubric, prodi naskah soal, Tugas
+text) is designed in **Part 2** of this same skill, below. Publishing what it produces to
+RISE goes through `rise-ops tugas publish` / `material`.
 - **Nilai / grading** — "grade tugas", "rekap nilai", "nilai UTS/UAS", drafting the ledger or
   running the final recap: read the **Grading flow** section of
   `~/.agent-tools/teach/rise-ops/stubs/SKILL.md` (fetch → draft ledger → lecturer approves → post
@@ -135,3 +138,81 @@ fixes, stop and hand it back to the lecturer rather than iterating a third time.
 **Approval stays manual.** `rps-deck approve` is always run by the lecturer, never by the
 agent that ran this review — no agent approves its own naskah, and no agent approves
 another agent's either.
+
+## Part 2 — assessment design (UTS/UAS/Tugas)
+
+**Use when** a Cakrawala course needs a graded artifact designed or revised: UTS/UAS
+briefs, DoD checklists, rubrics, the student-facing naskah soal a course submits to its
+prodi for approval, the RISE Tugas text students read, or a generation-and-defence
+assessment (build in a slot, defend live).
+
+**Not for:** building decks/naskah/materi (→ `rps-deck`), writing the RPS itself, grading,
+or publishing to the RISE portal (→ `rise-ops`).
+
+### The shape, in order
+
+0. **Recon before writing a line.** The course folder holds 3–5 planning docs that
+   contradict each other; the newest by mtime usually wins, but read it end to end and
+   report the doc map (which is authoritative, what numbers disagree) rather than silently
+   picking one.
+1. **Pin one outcome sentence** — what "done" means for the student, as a change in the
+   world. Every deliverable, DoD line, and rubric row must trace back to it; cut what
+   doesn't.
+2. **DoD must be checkable in the room in under a minute** — something the instructor does
+   live (re-run and diff, force a test to fail, read a definition aloud), not a written
+   claim. A design-only assessment (no build, no run) needs a design-only variant of this
+   check.
+3. **Fit the real slot**, not the session note's fiction — see the course's own
+   `CONTEXT.md` for the real minutes. Cut the assessment shape before cutting the
+   deadline; add a signed in-room scope cut when time is the real risk.
+4. **Author in the register the user dictates** — one item at a time, fully, with
+   placeholders for the rest; draft under `(Draft)` and stop at the review gate; Indonesian
+   official register for student-facing text; anchor each item to the sessions that taught
+   it.
+5. **Verify every number against the approved RPS row**, clause by clause, as a table in
+   the draft (`yang dipakai draft` / `bunyi RPS` / status) — weight, format, CPMK range,
+   in-session rule, tooling rule, scope cut. A session note that disagrees with the RPS is
+   itself a defect; name the correction, never quietly follow the note.
+6. **One ruling is a multi-document edit.** The brief, the session note, the mapping doc,
+   the boilerplate, and `RPS Defects.md` all repeat the same numbers — sweep all of them
+   the same session, then `grep -rn` for retired words until there are zero hits.
+
+Prodi approval (a pasted exam sheet) is a trigger, not an endpoint — it becomes a vault
+file verbatim, and the same-session sweep (stamp `status: final`, lock the weight, rewrite
+the session note, sync Course Overview, queue the publish runbook) follows immediately.
+Full worked mechanics, four courses' worth of rulings, and the publish-day API calls:
+`references/prodi-uts-submission.md` and `references/cakrawala-uts-publish-runbook.md`.
+
+Session-level Tugas (not a mini-UTS — a guided menu of named failures, one
+perform-and-capture item, shipped with a reference zip or repo, never an open question):
+`references/session-tugas-patterns.md`.
+
+### Assessment pitfalls worth reading before you start
+
+Rubric drift, a promised-but-unbuilt dataset, a "build week" that didn't happen as
+planned, a brief that outlives a scaffolding decision the user just declined, group state
+drifting between documents and the live RISE portal, a regroup proposal computed before
+anyone asked for one — all logged with the ruling that fixed them in the dated references
+below. Read the reference for the course/topic closest to your task before re-deriving any
+of this from scratch.
+
+### Assessment files
+
+- `references/prodi-uts-submission.md` — the prodi UTS submission: announcement mechanics,
+  the prodi ↔ course ↔ slot map, and what each draft's internal-notes block carries.
+- `references/cakrawala-uts-publish-runbook.md` — the publish-day recipe after ACC prodi:
+  template rendering, RISE publish order, verification GETs.
+- `references/cakrawala-bi-uts-decision-poc.md` — worked example: BI's "Decision POC" UTS,
+  the topic × team data slices, and the Sesi 01–07 → POC mapping.
+- `references/cakrawala-bi-uts-design-checkpoint-2026-09-19.md` — the design-only ruling:
+  DoD changes, design items, the signature-block timing, seed inventory, defects.
+- `references/indonesian-public-dataset-sourcing.md` — which Indonesian public-data sources
+  actually answer to a script, and the freeze-as-committed-CSV pattern.
+- `references/session-tugas-patterns.md` — how to author a per-sesi Tugas students can
+  actually answer, and how to reconstruct one retrospectively from submissions.
+- `templates/assessment-brief.md` — brief skeleton (outcome, timeline, items, DoD, rubric).
+- `templates/prd-student-template.md` — copy-paste-ready student PRD template.
+- `scripts/probe-dataset-sources.py` — re-runnable dataset-source probe; run before naming
+  a dataset in a brief.
+- `scripts/dump-dom.sh` — dump a local HTML file's DOM after scripts run, to verify an
+  interactive teaching artifact before publishing it.

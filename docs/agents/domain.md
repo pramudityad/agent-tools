@@ -25,8 +25,12 @@ creating them upfront. The `/domain-modeling` skill (reached via `/grill-with-do
 ├── docs/
 │   ├── agents/                        ← this directory (skill configuration)
 │   └── adr/                           ← repo-wide decisions, if any
-├── teach/                             ← teaching tools (learn, cakrawala, rps-deck, rise-ops…)
+├── teach/                             ← the lecturer's job (cakrawala, rps-deck, rise-ops…)
 │   └── <tool>/
+│       ├── CONTEXT.md
+│       └── docs/adr/
+├── learn/                             ← self-learning (the owner as learner)
+│   └── learn/
 │       ├── CONTEXT.md
 │       └── docs/adr/
 ├── engineer/                          ← craft tools (sin-think, test-evidence)

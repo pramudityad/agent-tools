@@ -25,8 +25,9 @@ _Avoid_: persona, prompt, style guide.
 
 ## Cross-reference
 
-The UTS/UAS on-ramp merges onto `course-assessment-design`, a sibling skill for the same
-courses this router serves. It lives as its own top-level context —
-`~/.agent-tools/teach/course-assessment-design/` — because `link-skills.sh` links one `stubs/` per
-tool name, and this context already uses its one `stubs/` for the router itself. See
-`CONTEXT-MAP.md`.
+The graded-artifact design discipline (UTS/UAS briefs, DoD, rubrics, the prodi naskah soal,
+RISE Tugas text) lives in **Part 2 of this context's own skill** (`stubs/SKILL.md`), folded
+in from the former `course-assessment-design` context. It had been a separate top-level
+context because `link-skills.sh` links one `stubs/` per tool name and this context already
+used its one `stubs/` for the router itself (see `cakrawala-harness` issue 06); the fold
+traded the separate skill name for one entry point in the agent picker.
