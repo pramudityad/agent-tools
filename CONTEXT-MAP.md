@@ -21,7 +21,7 @@ sesi — building material, authoring and grading tugas, and recording the sesi 
 
 | Context | What it does | Docs |
 | :--- | :--- | :--- |
-| [`teach/cakrawala/`](teach/cakrawala/CONTEXT.md) | Routes one Cakrawala sesi to the right sibling tool — `rps-deck`, `rise-ops` — and owns the graded-artifact design (UTS/UAS briefs, DoD, rubrics, the prodi naskah soal, RISE Tugas text), folded into the router skill from `course-assessment-design`. Skill only: no CLI, no state, a deliberate exception to the house shape | `CONTEXT.md` |
+| [`teach/cakrawala/`](teach/cakrawala/CONTEXT.md) | Routes one Cakrawala sesi to the right sibling tool — `rps-deck`, `rise-ops` — and owns the graded-artifact design (UTS/UAS briefs, DoD, rubrics, the prodi naskah soal, RISE Tugas text), folded into the router skill from `course-assessment-design`. Skill only: no CLI, no state, a deliberate exception to the house shape; its `test.mjs` gates on skill content, not CLI behavior | `CONTEXT.md` |
 | [`teach/rps-deck/`](teach/rps-deck/CONTEXT.md) | Builds instructor and student session decks from a spec the lecturer has reviewed | `CONTEXT.md`, `FORMAT.md`, `SANITISE.md` |
 | [`teach/rise-ops/`](teach/rise-ops/CONTEXT.md) | Running and recording a Cakrawala sesi in the RISE portal: attendance, berita acara, session open/close. Never touches SIAKAD | `CONTEXT.md`, `CONTRACT.md`, `docs/adr/` |
 

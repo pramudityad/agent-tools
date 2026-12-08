@@ -63,8 +63,9 @@ RISE goes through `rise-ops tugas publish` / `material`.
 - **Nilai / grading** — "grade tugas", "rekap nilai", "nilai UTS/UAS", drafting the ledger or
   running the final recap: read the **Grading flow** section of
   `~/.agent-tools/teach/rise-ops/stubs/SKILL.md` (fetch → draft ledger → lecturer approves → post
-  → `rise-ops recap`, ADR 0007). RISE is the score of record; the SEVIMA entry is typed by
-  hand; nilai akhir itself stays out of scope (see Out of scope below).
+  → `rise-ops recap`, ADR 0007). What belongs in the ledger's `feedback` column is pinned in
+  `references/feedback-standard.md` (this skill's folder). RISE is the score of record; the SEVIMA
+  entry is typed by hand; nilai akhir itself stays out of scope (see Out of scope below).
 
 ## Out of scope
 
@@ -172,7 +173,9 @@ or publishing to the RISE portal (→ `rise-ops`).
 5. **Verify every number against the approved RPS row**, clause by clause, as a table in
    the draft (`yang dipakai draft` / `bunyi RPS` / status) — weight, format, CPMK range,
    in-session rule, tooling rule, scope cut. A session note that disagrees with the RPS is
-   itself a defect; name the correction, never quietly follow the note.
+   itself a defect; name the correction, never quietly follow the note. Numbers right is
+   not validity: then run `references/assessment-validity.md` over the whole artifact and
+   `references/rubric-quality.md` over its rubric rows, before the brief leaves the draft gate.
 6. **One ruling is a multi-document edit.** The brief, the session note, the mapping doc,
    the boilerplate, and `RPS Defects.md` all repeat the same numbers — sweep all of them
    the same session, then `grep -rn` for retired words until there are zero hits.
@@ -198,6 +201,11 @@ of this from scratch.
 
 ### Assessment files
 
+- `references/rubric-quality.md` — the rubric pass: descriptive level cells, adjacent levels
+  differing in kind, one DoD line per criterion, the calibration note.
+- `references/assessment-validity.md` — the validity pass over a whole brief:
+  construct-irrelevant variance, underrepresentation, reliability, what the assessment makes
+  teams do.
 - `references/prodi-uts-submission.md` — the prodi UTS submission: announcement mechanics,
   the prodi ↔ course ↔ slot map, and what each draft's internal-notes block carries.
 - `references/cakrawala-uts-publish-runbook.md` — the publish-day runbook after ACC prodi:
