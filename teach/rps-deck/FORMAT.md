@@ -12,6 +12,8 @@ topic: Pengantar BI & Sistem Pendukung Keputusan
 slot-start: "18:15"      # required for the clock check
 slot-minutes: 105        # required; the last slide must land inside it
 mandate: 30-40           # optional; skipped when deck-type is logistics
+sub-cpmk: "Mahasiswa mampu …"   # optional; the row's Sub-CPMK quoted verbatim —
+                               # check --rps <rps.md> verifies it against the row
 deck-type: teaching      # teaching | logistics
 title-naskah: Naskah Pengampu Sesi 1
 title-materi: Pengantar BI Sesi 1
@@ -64,20 +66,21 @@ and sat unnoticed in the source note.
 The naskah's cut table stays prose for the reader. `DUR` is the only machine-readable
 budget, so there is no second copy to drift.
 
-## KONTEN is Slidev markdown (ADR 0009)
+## KONTEN is Markdown, in English (ADR 0010)
 
-`KONTEN` is written as [Slidev](https://sli.dev) markdown and passed to the Deck unchanged. There
-is no marker vocabulary: `LEAD:`, `SPLIT`/`PANEL`, `NUM`, `VEIL`, `DIAGRAM` and the rest are
+`KONTEN` is written as Markdown and rendered into the reveal.js deck. Slide text is English: the title,
+`UNIT`, `KONTEN` and `KONTEN-MAHASISWA` must contain no Indonesian, and `check` and `build` refuse
+it when they do. Speaker `NOTES` stay in Indonesian. There is no marker vocabulary: `LEAD:`, `SPLIT`/`PANEL`, `NUM`, `VEIL`, `DIAGRAM` and the rest are
 retired for new naskah. (Sesi 01–14 still carry them and still pass `check`, which no longer
 inspects KONTEN.)
 
 - Plain Markdown: tables, bullet and numbered lists, `**bold**`, `*italic*`, `` `code` ``.
 - Diagrams: a fenced ```` ```mermaid ```` block, or an ordinary image `![alt](path)`.
 - Slide titles: `build` adds `## <title>` unless KONTEN opens with its own `#` heading.
-- Do not write a line that is only `---` — Slidev reads it as a slide break.
+- Each line of KONTEN is its own line on the slide, so `LEAD:` and `FINE:` lines stay separate.
 
-How the other fields map to the Deck: `NOTES` → presenter notes, `HOLD` → `class: hold`, `UNIT`
-→ a section-divider slide, `VISUAL` → not rendered. See `stubs/references/slidev.md`.
+How the other fields map to the Deck: `NOTES` → speaker notes (instructor only), `HOLD` → `class: hold`,
+`UNIT` → a section-divider slide, `VISUAL` → not rendered. See `stubs/references/reveal.md`.
 
 ## Lab HOLD — Contoh (delayed example, not a marker)
 

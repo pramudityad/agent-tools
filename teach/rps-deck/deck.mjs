@@ -6,9 +6,10 @@
 // derived from it, never retyped alongside it.
 
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
+import { createInterface } from 'node:readline/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
-import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 // ── spec grammar ──────────────────────────────────────────────────────────────
@@ -27,7 +28,12 @@ function parseFrontmatter(text) {
   for (const line of match[1].split('\n')) {
     const kv = /^([\w-]+):\s*(.*)$/.exec(line);
     if (!kv) continue;
-    let value = kv[2].trim().replace(/^["'](.*)["']$/, '$1');
+    let value = kv[2].trim();
+    // A trailing ` # …` comment is part of the documented grammar (FORMAT.md's frontmatter
+    // example) — strip it before quote-unwrapping, or `105 # note` parses as a string and
+    // `"18:15" # note` never unwraps at all.
+    const quoted = /^["'](.*)["']\s*(?:#.*)?$/.exec(value);
+    value = quoted ? quoted[1] : value.replace(/\s+#.*$/, '').trim();
     frontmatter[kv[1]] = /^-?\d+$/.test(value) ? Number(value) : value;
   }
   return { frontmatter, body: text.slice(match[0].length) };
@@ -237,92 +243,268 @@ export function validate(spec) {
     }
   }
 
+  errors.push(...englishSlideErrors(spec));
   return errors;
 }
 
-// ── slidev emit ───────────────────────────────────────────────────────────────
+// ── reveal.js emit ────────────────────────────────────────────────────────────
 //
-// ADR 0009: the Deck is a Slidev source derived from the approved naskah, never hand-edited.
-// KONTEN passes through untouched; NOTES become the trailing presenter comment; HOLD maps to
-// `class: hold`; each UNIT start opens with a section-divider slide; VISUAL is not rendered.
+// ADR 0010 (supersedes ADR 0009): the deck is rendered from the approved naskah by reveal.js.
+// `build` writes two artifacts from one spec:
+//   - the instructor HTML: one file, reveal.js + theme inlined, speaker notes in <aside>.
+//     It works offline, so the deck presents from a laptop with no network.
+//   - the student PDF: KONTEN-MAHASISWA where present, no notes at all.
+// The instructor's record is the naskah itself, so no instructor PDF is written. The student
+// PDF prints static pages through Chromium rather than reveal's own print mode.
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const THEME_DIR = join(HERE, 'slidev', 'theme-cakrawala');
+const REVEAL_DIR = process.env.RPS_DECK_REVEAL_DIR ?? join(HERE, 'reveal');
+const THEME_CSS = join(HERE, 'theme', 'cakrawala.css');
+const SLIDE_WIDTH = 1280;
+const SLIDE_HEIGHT = 720;
 
-/** A YAML scalar, quoted only when plain style would misparse. */
-function yamlScalar(value) {
-  const text = String(value);
-  return /^[\s'"#&*!|>%@`\-?[\]{},]|: | #|\s$/.test(text) ? JSON.stringify(text) : text;
-}
-
-function yamlBlock(map) {
-  return Object.entries(map).map(([key, value]) => `${key}: ${yamlScalar(value)}`).join('\n');
-}
-
-export function renderSlidev(spec) {
-  if (!spec.slides.length) throw new Error('renderSlidev: naskah has no slides');
-  const fm = spec.frontmatter;
-  const head = {
-    theme: THEME_DIR,
-    title: [fm.course, fm.topic].filter(Boolean).join(' · ') || 'Slides',
+/** Pinned workspace in `reveal/`: reveal.js, marked (Markdown) and Chromium (PDF export). */
+function revealWorkspace() {
+  const dist = join(REVEAL_DIR, 'node_modules', 'reveal.js', 'dist');
+  const required = [join(dist, 'reveal.js'), join(dist, 'reveal.css'), join(dist, 'reset.css'), join(dist, 'plugin', 'notes.js')];
+  if (required.every(existsSync)) return { ok: true, dir: REVEAL_DIR, dist };
+  return {
+    ok: false,
+    message: `reveal.js workspace not installed at ${REVEAL_DIR}. Fix: cd "${REVEAL_DIR}" && npm install && npx playwright-chromium install chromium`,
   };
-  const slides = [];
+}
+
+const requireWorkspace = (name) => createRequire(join(REVEAL_DIR, 'package.json'))(name);
+
+const escapeHtml = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** Markdown in KONTEN to HTML at build time, so the deck needs no Markdown runtime. */
+function markdownToHtml(markdown) {
+  return requireWorkspace('marked').marked.parse(markdown, { async: false, breaks: true });
+}
+
+/** The deck languages `build` can emit. The naskah itself is always English. */
+const DECK_LANGS = ['en', 'id', 'bilingual'];
+/** bilingual reuses the Indonesian translation file. */
+const translationLangOf = (lang) => (lang === 'bilingual' ? 'id' : lang);
+const languagesOf = (lang) => (lang === 'bilingual' ? ['en', 'id'] : [lang]);
+
+/** Hash of one slide's English text. A translation records it, so an edited slide goes stale. */
+export function slideSha(slide) {
+  return createHash('sha256')
+    .update(JSON.stringify([slide.title, slide.unit, slide.konten, slide.kontenMahasiswa]))
+    .digest('hex');
+}
+
+/** The on-screen text of one slide in one language. */
+function textsOf(slide, lang, translations) {
+  if (lang === 'en') {
+    return { title: slide.title, unit: slide.unit, konten: slide.konten, kontenMahasiswa: slide.kontenMahasiswa };
+  }
+  return translations.slides[String(slide.n)];
+}
+
+/** The fields a translation must fill for this slide: only those the English slide uses. */
+function requiredFields(slide) {
+  return ['title', 'konten', ...(slide.unit ? ['unit'] : []), ...(slide.kontenMahasiswa ? ['kontenMahasiswa'] : [])];
+}
+
+const FIELD_LABEL = { title: 'title', unit: 'UNIT', konten: 'KONTEN', kontenMahasiswa: 'KONTEN-MAHASISWA' };
+
+/** The translation file `translate` writes: one entry per slide, each text field empty. */
+export function translationSkeleton(spec, lang) {
+  const slides = {};
+  for (const slide of spec.slides) {
+    const entry = { sha: slideSha(slide) };
+    for (const field of requiredFields(slide)) entry[field] = '';
+    slides[String(slide.n)] = entry;
+  }
+  return { lang, slides };
+}
+
+/** Every reason a translation file cannot ship: wrong language, missing, stale or empty entries. */
+export function translationErrors(spec, data, lang) {
+  const errors = [];
+  if (data.lang !== lang) errors.push({ line: 0, slide: 0, message: `translation file is for "${data.lang}", not "${lang}"` });
+  for (const slide of spec.slides) {
+    const at = { line: slide.line, slide: slide.n };
+    const entry = data.slides?.[String(slide.n)];
+    if (!entry) {
+      errors.push({ ...at, message: `slide ${slide.n} has no ${lang} translation — run translate to add it` });
+      continue;
+    }
+    if (entry.sha !== slideSha(slide)) {
+      errors.push({ ...at, message: `slide ${slide.n} translation is stale — the English changed; re-translate that slide` });
+      continue;
+    }
+    for (const field of requiredFields(slide)) {
+      if (!String(entry[field] ?? '').trim()) errors.push({ ...at, message: `slide ${slide.n} ${FIELD_LABEL[field]} has no ${lang} translation` });
+    }
+  }
+  return errors;
+}
+
+/** The Markdown one slide shows to one audience: `## title` is added unless KONTEN opens with a heading. */
+function slideMarkdown(texts, audience) {
+  const konten = audience === 'student' && texts.kontenMahasiswa ? texts.kontenMahasiswa : texts.konten;
+  const heading = /^#/.test(konten) ? '' : `## ${texts.title}\n\n`;
+  return `${heading}${konten}`;
+}
+
+/**
+ * The slide's HTML in the deck language. bilingual puts English and Indonesian side by side in two
+ * columns: stacked, the second language runs off the 720px slide.
+ */
+function slideHtml(slide, audience, lang, translations) {
+  const html = (language) => markdownToHtml(slideMarkdown(textsOf(slide, language, translations), audience));
+  if (lang !== 'bilingual') return html(lang);
+  return `<div class="bilingual"><div class="en">${html('en')}</div><div class="translation" lang="id">${html('id')}</div></div>`;
+}
+
+/** Speaker notes as plain text, with the clock stamp. Notes never reach the student audience. */
+function notesText(slide) {
+  const stamp = slide.clock ? `[min ${String(slide.min).padStart(3, '0')} · ${slide.clock}] ` : '';
+  return `${stamp}${slide.notes}`;
+}
+
+/**
+ * One entry per output page, in order: a unit divider, then a slide. Both the reveal HTML
+ * and the print PDF read from this list, so the two cannot disagree about the sequence.
+ */
+function pagesOf(spec, audience, lang, translations) {
+  const pages = [];
   let unit = '';
   for (const slide of spec.slides) {
     if (slide.unit && slide.unit !== unit) {
-      slides.push({ fm: { layout: 'section' }, body: `# ${slide.unit}` });
+      const divider = languagesOf(lang).map((language) => textsOf(slide, language, translations).unit).join(' / ');
+      pages.push({ divider });
     }
     if (slide.unit) unit = slide.unit;
-    const heading = /^#/.test(slide.konten) ? '' : `## ${slide.title}\n\n`;
-    const stamp = slide.clock ? `[min ${String(slide.min).padStart(3, '0')} · ${slide.clock}] ` : '';
-    const notes = `${stamp}${slide.notes}`.replaceAll('-->', '--&gt;');
-    slides.push({
-      fm: slide.hold ? { class: 'hold' } : {},
-      body: `${heading}${slide.konten}\n\n<!--\n${notes}\n-->`,
-    });
+    pages.push({ n: slide.n, hold: slide.hold, html: slideHtml(slide, audience, lang, translations), notes: notesText(slide) });
   }
-  // Slidev reads the first frontmatter block as both headmatter and slide 1's own.
-  const [first, ...rest] = slides;
-  const out = [`---\n${yamlBlock({ ...head, ...first.fm })}\n---\n\n${first.body}`];
-  for (const slide of rest) {
-    const frontmatter = Object.keys(slide.fm).length ? `${yamlBlock(slide.fm)}\n---\n` : '';
-    out.push(`---\n${frontmatter}\n${slide.body}`);
-  }
-  return `${out.join('\n\n')}\n`;
+  return pages;
 }
 
-// ── slidev export ─────────────────────────────────────────────────────────────
+const sectionHtml = (page) => {
+  if (page.divider) return `<section class="section-divider"><h1>${escapeHtml(page.divider)}</h1></section>`;
+  const hold = page.hold ? ' class="hold"' : '';
+  const notes = page.notes ? `\n<aside class="notes">${escapeHtml(page.notes)}</aside>` : '';
+  return `<section${hold} data-slide="${page.n}">\n${page.html}${notes}\n</section>`;
+};
+
+/**
+ * Guards the inlined CSS: a stray closing style tag would end the page early. Inlined JS may hold
+ * a closing tag inside a string (the notes plugin's speaker-view template does), so it is escaped.
+ */
+function inlineCss(text, file) {
+  if (/<\/style/i.test(text)) throw new Error(`${file} contains a closing style tag that would break the inlined page`);
+  return text;
+}
+const inlineJs = (text) => text.replace(/<\/(script|style)/gi, '<\\/$1');
+
+/** The instructor deck: one self-contained HTML file that presents offline. */
+export function renderRevealHtml(spec, { audience = 'instructor', lang = 'en', translations = null } = {}) {
+  if (!spec.slides.length) throw new Error('renderRevealHtml: naskah has no slides');
+  const { dist } = revealWorkspace();
+  const read = (file) => readFileSync(file, 'utf8');
+  const css = [read(join(dist, 'reset.css')), read(join(dist, 'reveal.css')), read(THEME_CSS)].map((c) => inlineCss(c, 'reveal.js css'));
+  const js = inlineJs(read(join(dist, 'reveal.js')));
+  const notesJs = inlineJs(read(join(dist, 'plugin', 'notes.js')));
+  const title = escapeHtml([spec.frontmatter.course, spec.frontmatter.topic].filter(Boolean).join(' · ') || 'Slides');
+  const sections = pagesOf(spec, audience, lang, translations).map(sectionHtml).join('\n');
+  return `<!doctype html>
+<html lang="${lang === 'id' ? 'id' : 'en'}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title}</title>
+<style>${css.join('\n')}</style>
+</head>
+<body>
+<div class="reveal"><div class="slides">
+${sections}
+</div></div>
+<script>${js}</script>
+<script>${notesJs}</script>
+<script>
+Reveal.initialize({ hash: true, width: ${SLIDE_WIDTH}, height: ${SLIDE_HEIGHT}, margin: 0.06, transition: 'fade', plugins: [RevealNotes] });
+</script>
+</body>
+</html>
+`;
+}
+
+/** Static slide pages for the student PDF. Speaker notes never reach this output. */
+export function renderPrintHtml(spec, { audience = 'student', lang = 'en', translations = null } = {}) {
+  if (!spec.slides.length) throw new Error('renderPrintHtml: naskah has no slides');
+  const { dist } = revealWorkspace();
+  const css = [readFileSync(join(dist, 'reset.css'), 'utf8'), readFileSync(THEME_CSS, 'utf8')];
+  const pages = pagesOf(spec, audience, lang, translations).map((page) => (page.divider
+    ? `<section class="section-divider print-page"><h1>${escapeHtml(page.divider)}</h1></section>`
+    : `<section class="print-page${page.hold ? ' hold' : ''}">\n${page.html}\n</section>`));
+  return `<!doctype html>
+<html lang="${lang === 'id' ? 'id' : 'en'}">
+<head><meta charset="utf-8"><style>${css.join('\n')}
+@page { size: ${SLIDE_WIDTH}px ${SLIDE_HEIGHT}px; margin: 0; }
+.reveal .slides section.print-page { display: block; }
+</style></head>
+<body><div class="reveal"><div class="slides">
+${pages.join('\n')}
+</div></div></body>
+</html>
+`;
+}
+
+/** Prints static HTML to a PDF through the pinned Chromium. */
+async function exportPdf(html, outPath) {
+  const { chromium } = requireWorkspace('playwright-chromium');
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: SLIDE_WIDTH, height: SLIDE_HEIGHT } });
+    await page.setContent(html, { waitUntil: 'load' });
+    await page.pdf({ path: outPath, width: `${SLIDE_WIDTH}px`, height: `${SLIDE_HEIGHT}px`, printBackground: true, preferCSSPageSize: true });
+  } finally {
+    await browser.close();
+  }
+}
+
+// ── English slide text (ADR 0010) ─────────────────────────────────────────────
 //
-// deck.mjs stays zero-dependency: it only spawns the Slidev binary of the pinned workspace
-// in `slidev/` (ADR 0009). The workspace is run from its own directory so the entry file
-// can live next to the naskah — Slidev resolves the theme by absolute path (see
-// references/slidev.md).
+// Slide text is English whatever language the naskah is in. Translation happens at authoring:
+// `build` would otherwise need a translator at build time, which is nondeterministic and
+// needs a network. The check is deterministic: Indonesian function words are a reliable
+// signal, and they are rare in English prose. Speaker notes stay Indonesian (the lecturer
+// speaks them), so only the text that reaches the screen is checked.
 
-const SLIDEV_DIR = process.env.RPS_DECK_SLIDEV_DIR ?? join(HERE, 'slidev');
-const EXPORT_TIMEOUT_MS = 180000;
+const INDONESIAN_FUNCTION_WORDS = new Set([
+  'yang', 'dan', 'dengan', 'untuk', 'dari', 'ini', 'itu', 'adalah', 'akan', 'dalam', 'tidak',
+  'pada', 'atau', 'dapat', 'bisa', 'oleh', 'sebuah', 'agar', 'karena', 'saat', 'tersebut',
+  'saya', 'kita', 'kami', 'kamu', 'kalian', 'mereka', 'juga', 'setiap', 'harus', 'belum',
+  'sudah', 'jika', 'maka', 'serta', 'namun', 'tetapi', 'ada', 'bagaimana', 'kepada', 'antara',
+  'sebagai', 'hanya', 'tanpa', 'lalu', 'masih', 'mulai', 'selesai', 'kerjakan',
+]);
 
-function findSlidev() {
-  const bin = join(SLIDEV_DIR, 'node_modules', '.bin', 'slidev');
-  if (existsSync(bin)) return { ok: true, bin };
-  return {
-    ok: false,
-    message: `Slidev workspace not installed at ${SLIDEV_DIR}. Fix: cd "${SLIDEV_DIR}" && npm install && npx playwright-chromium install chromium`,
-  };
+/** The Indonesian function words in on-screen text. Code spans are identifiers, so they are skipped. */
+export function indonesianWords(text) {
+  const prose = text.replace(/`[^`]*`/g, ' ').replace(/\]\([^)]*\)/g, ']');
+  return (prose.toLowerCase().match(/[a-z]+/g) ?? []).filter((word) => INDONESIAN_FUNCTION_WORDS.has(word));
 }
 
-/** Exports a Slidev source to `outPath` in the given format. */
-function exportSlidev(bin, mdPath, outPath, format) {
-  const result = spawnSync(bin, ['export', resolve(mdPath), '--format', format, '--output', resolve(outPath)], {
-    cwd: SLIDEV_DIR,
-    stdio: ['ignore', 'ignore', 'pipe'],
-    timeout: EXPORT_TIMEOUT_MS,
-  });
-  if (result.error) return { ok: false, message: result.error.message };
-  if (result.status !== 0 || !existsSync(outPath)) {
-    const stderr = result.stderr ? result.stderr.toString().trim().split('\n').slice(-3).join(' | ').slice(0, 300) : '';
-    return { ok: false, message: `slidev exited ${result.status} — ${stderr || 'no file written'}. If Chromium is missing: cd "${SLIDEV_DIR}" && npx playwright-chromium install chromium` };
+/** One error per slide and field that carries Indonesian on screen. */
+export function englishSlideErrors(spec) {
+  const errors = [];
+  for (const slide of spec.slides) {
+    for (const [field, label] of [['title', 'title'], ['unit', 'UNIT'], ['konten', 'KONTEN'], ['kontenMahasiswa', 'KONTEN-MAHASISWA']]) {
+      const words = indonesianWords(slide[field] ?? '');
+      if (!words.length) continue;
+      errors.push({
+        line: slide.line,
+        slide: slide.n,
+        message: `slide ${slide.n} ${label} is Indonesian (${[...new Set(words)].join(', ')}) — slide text is English (ADR 0010); translate it in the naskah, speaker notes may stay Indonesian`,
+      });
+    }
   }
-  return { ok: true };
+  return errors;
 }
 
 // ── residual scan ─────────────────────────────────────────────────────────────
@@ -527,10 +709,26 @@ export function courseStatus(courseDir) {
     return {
       n,
       naskah,
-      slides: anyEndsWith(files, `Sesi ${n} - Slides.pdf`) || anyEndsWith(files, `Sesi ${n} - Slides.pptx`),
+      slides: files.some((f) => new RegExp(`Sesi ${n} - Slides( - \\w+)?\\.html$`).test(f)),
       materi: anyEndsWith(files, `Sesi ${n} - Materi.md`),
     };
   });
+}
+
+/**
+ * Reads the course name from the newest naskah in a course dir — the same frontmatter
+ * authority `check`'s slot truth trusts. `prep` uses it to resolve the real slot before
+ * any naskah for the target sesi exists.
+ */
+function courseFromDir(courseDir) {
+  const naskah = readdirSync(courseDir)
+    .map((f) => /^Sesi (\d+) - Naskah\.md$/.exec(f))
+    .filter(Boolean)
+    .sort((a, b) => Number(a[1]) - Number(b[1]))
+    .pop();
+  if (!naskah) return undefined;
+  const { frontmatter } = parseSpec(readFileSync(join(courseDir, naskah[0]), 'utf8'));
+  return frontmatter.course || undefined;
 }
 
 // ── slot truth (ADR 0008) ───────────────────────────────────────────────────────
@@ -669,6 +867,37 @@ export function checkVerbatimSubCpmk(quoted, official) {
   }];
 }
 
+// ── slide-level load advisories (rps-deck-slide-prep ticket 03) ───────────────
+//
+// Mechanical proxies for slide-level load, calibrated on the shipped corpus (42 naskah,
+// 986 slides — words p50/p90: 67/122, table data rows 0/5, list items 2/4; measurement
+// and ruling in the ticket). Each threshold sits at its proxy's worst decile, so an
+// advisory means "heavier than ~90% of what has already shipped" — nothing more. They
+// never fail and never gate build: one-idea-per-slide is a judgement, this surfaces its
+// numbers. Dense Contoh tables on HOLD lab slides are pattern-legal; the advisory names
+// the count, the reviewer decides.
+
+export const LOAD_THRESHOLDS = { words: 120, rows: 5, items: 4 };
+const TABLE_SEPARATOR = /^\|[\s:|-]+\|$/;
+
+/** Per-slide load proxies: KONTEN word count, table data rows, list items. */
+export function slideLoadAdvisories(spec) {
+  const advisories = [];
+  for (const s of spec.slides) {
+    if (!s.konten) continue;
+    const lines = s.konten.split('\n');
+    const pipe = lines.filter((l) => l.trim().startsWith('|'));
+    const seps = pipe.filter((l) => TABLE_SEPARATOR.test(l.trim()));
+    const words = lines.filter((l) => !TABLE_SEPARATOR.test(l.trim())).map((l) => l.replace(/\|/g, ' ')).join(' ').split(/\s+/).filter(Boolean).length;
+    const rows = Math.max(0, pipe.length - seps.length - (pipe.length > seps.length + 1 ? 1 : 0));
+    const items = lines.filter((l) => /^\s*([-*]|\d+[.)])\s/.test(l)).length;
+    if (words > LOAD_THRESHOLDS.words) advisories.push({ slide: s.n, message: `KONTEN is ${words} words — shipped-corpus 90th percentile is 122` });
+    if (rows > LOAD_THRESHOLDS.rows) advisories.push({ slide: s.n, message: `table carries ${rows} data rows — corpus 90th percentile is 5; dense tables belong on HOLD slides` });
+    if (items > LOAD_THRESHOLDS.items) advisories.push({ slide: s.n, message: `list carries ${items} items — corpus 90th percentile is 4` });
+  }
+  return advisories;
+}
+
 // ── extraction ────────────────────────────────────────────────────────────────
 //
 // Sanitising a 989-line implementation plan produces a 989-line file, which is not what
@@ -716,7 +945,7 @@ export function extract(text, { section, lines } = {}) {
 
 // ── cli ───────────────────────────────────────────────────────────────────────
 
-const OPTION_KEYS = new Set(['section', 'lines']);
+const OPTION_KEYS = new Set(['section', 'lines', 'rps', 'course', 'lang']);
 
 function parseArgs(argv) {
   const flags = new Set();
@@ -741,12 +970,19 @@ function parseArgs(argv) {
 
 const USAGE = `rps-deck — build session decks from a naskah you author and review
 
+  prep     <n> <rps.md> [course-dir]   one shot: session row, real slot, sesi state
+                                        (course from --course or a sibling naskah)
   session  <n> <rps.md>              read the RPS contract for one session
   restamp  <naskah.md>               recompute every clock stamp from DUR
-  check    <naskah.md>               validate the naskah
+  check    <naskah.md> [--rps <rps.md>]
+                                      validate the naskah; a set sub-cpmk key is
+                                      verified verbatim against the RPS row
   render   <naskah.md>               emit the student-facing Materi.md
   approve  <naskah.md>               stamp approval, bound to the content hash
-  build    <naskah.md>               requires approval; emits "<course> - Sesi NN - Slides.md/.pdf/.pptx"
+  translate <naskah.md> id           writes the Indonesian translation skeleton beside the naskah
+  build    <naskah.md> [--lang en|id|bilingual]
+                                      requires approval; asks the language on a terminal, otherwise --lang is
+                                      required; emits "<course> - Sesi NN - Slides[ - id|bilingual].html" and its Student.pdf
   status   <course-dir>              one row per sesi: naskah state, Slides/Materi present
   scan     <file> <map.json>         residual identifier scan
   sanitise <src> <map.json> <dst>    apply the map, then scan the result
@@ -770,6 +1006,23 @@ function loadNaskah(path) {
   return { text, spec, errors };
 }
 
+/** Prints the session-row block `session` and `prep` share: row, rubric, prose blocks. */
+function printSession({ row, rubric, blocks }) {
+  console.log(`✓ sesi ${row.sesi} · bobot ${row.bobot} · CPMK ${row.cpmk}   (line ${row.line})`);
+  console.log(`    sub-cpmk : ${row.subCpmk}`);
+  console.log(`    penilaian: ${row.penilaian}`);
+  console.log(`    metode   : ${row.metode}`);
+  console.log(`    materi   : ${row.materiTopics.length} topik`);
+  for (const topic of row.materiTopics) console.log(`               · ${topic}`);
+  if (rubric.length) {
+    console.log(`✓ rubrik   : ${rubric.map((r) => `${r.kriteria} ${r.bobot}`).join(' · ')}`);
+  }
+  console.log('› blok prosa — baca sendiri, tidak diparse:');
+  for (const [name, line] of Object.entries(blocks)) {
+    console.log(`    ${name.padEnd(10)} line ${line}`);
+  }
+}
+
 const cmdSession = ({ args }) => {
   const [number, rpsPath] = [Number(args[0]), args[1]];
   if (!number || !rpsPath) {
@@ -783,19 +1036,59 @@ const cmdSession = ({ args }) => {
     console.error(`  ✗ ${err.message}`);
     return 1;
   }
-  const { row, rubric, blocks } = parsed;
-  console.log(`✓ sesi ${row.sesi} · bobot ${row.bobot} · CPMK ${row.cpmk}   (line ${row.line})`);
-  console.log(`    sub-cpmk : ${row.subCpmk}`);
-  console.log(`    penilaian: ${row.penilaian}`);
-  console.log(`    metode   : ${row.metode}`);
-  console.log(`    materi   : ${row.materiTopics.length} topik`);
-  for (const topic of row.materiTopics) console.log(`               · ${topic}`);
-  if (rubric.length) {
-    console.log(`✓ rubrik   : ${rubric.map((r) => `${r.kriteria} ${r.bobot}`).join(' · ')}`);
+  printSession(parsed);
+  return 0;
+};
+
+/**
+ * The first command of a prep run: what `session` prints, plus the real slot resolved
+ * through the same chain `check` trusts (course → slots.json, SDLC parity included), plus
+ * that sesi's own state. The course comes from `--course` or from a sibling naskah's
+ * frontmatter — the one authority the rest of the toolkit already reads.
+ */
+const cmdPrep = ({ args, options }) => {
+  const [number, rpsPath, courseDir] = [Number(args[0]), args[1], args[2]];
+  if (!number || !rpsPath) {
+    console.error('  ✗ usage: prep <n> <rps.md> [course-dir] [--course "Name"]');
+    return 1;
   }
-  console.log('› blok prosa — baca sendiri, tidak diparse:');
-  for (const [name, line] of Object.entries(blocks)) {
-    console.log(`    ${name.padEnd(10)} line ${line}`);
+  let parsed;
+  try {
+    parsed = parseRps(readFileSync(rpsPath, 'utf8'), number);
+  } catch (err) {
+    console.error(`  ✗ ${err.message}`);
+    return 1;
+  }
+  printSession(parsed);
+
+  const course = options.course || (courseDir && courseFromDir(courseDir));
+  if (course) {
+    const entry = loadSlots()[course];
+    if (!entry) {
+      console.log(`  ~ course "${course}" is not in slots.json — check will refuse; ask the lecturer for the real slot`);
+    } else {
+      const real = realSlot(entry, number);
+      const parity = entry.oddStart ? ` (start by sesi parity: odd ${entry.oddStart}, even ${entry.evenStart})` : '';
+      console.log(`✓ slot    : ${real.start} · ${real.minutes} min${parity}`);
+      console.log(`           frontmatter: slot-start "${real.start}", slot-minutes ${real.minutes}`);
+    }
+  } else {
+    console.log('  ~ real slot unresolved — pass the course dir (or --course) to resolve it');
+  }
+
+  if (courseDir) {
+    let row;
+    try {
+      row = courseStatus(courseDir).find((r) => Number(r.n) === number);
+    } catch (err) {
+      console.error(`  ✗ ${err.message}`);
+      return 1;
+    }
+    if (row) {
+      console.log(`✓ sesi ${row.n}  : naskah ${row.naskah} · slides ${row.slides ? 'yes' : 'no'} · materi ${row.materi ? 'yes' : 'no'}`);
+    } else {
+      console.log(`✓ sesi ${number}  : no Sesi ${number} files in ${basename(courseDir)} — nothing authored yet`);
+    }
   }
   return 0;
 };
@@ -820,7 +1113,7 @@ const cmdRestamp = ({ args }) => {
   return 0;
 };
 
-const cmdCheck = ({ args }) => {
+const cmdCheck = ({ args, options }) => {
   const path = args[0];
   if (!path) {
     console.error('  ✗ no naskah given');
@@ -828,6 +1121,26 @@ const cmdCheck = ({ args }) => {
   }
   const { spec, errors } = loadNaskah(path);
   const allErrors = [...errors, ...checkSlotTruth(spec.frontmatter, loadSlots())];
+  // Verbatim sub-CPMK (rps-deck-slide-prep ticket 02): the frontmatter `sub-cpmk:` key is
+  // the one fixed place a quote lives; `--rps` hands check the contract to verify it
+  // against. Without --rps the key warns instead of silently passing as verified.
+  if (typeof spec.frontmatter['sub-cpmk'] === 'string') {
+    const quoted = spec.frontmatter['sub-cpmk'];
+    if (!options.rps) {
+      console.log('  ~ sub-cpmk is set but not verified — pass --rps <rps.md> to check it verbatim');
+    } else if (!Number.isInteger(spec.frontmatter.session)) {
+      allErrors.push({ line: 0, slide: 0, message: 'sub-cpmk needs a numeric "session" frontmatter to find the RPS row' });
+    } else {
+      try {
+        const { row } = parseRps(readFileSync(options.rps, 'utf8'), spec.frontmatter.session);
+        allErrors.push(...checkVerbatimSubCpmk(quoted, row.subCpmk));
+      } catch (err) {
+        allErrors.push({ line: 0, slide: 0, message: `sub-cpmk: ${err.message}` });
+      }
+    }
+  } else if (options.rps) {
+    console.log('  ~ --rps given but the naskah carries no sub-cpmk key — nothing to verify');
+  }
   if (allErrors.length) {
     console.error(`✗ ${basename(path)} — ${allErrors.length} problem(s)`);
     reportErrors(allErrors);
@@ -836,6 +1149,11 @@ const cmdCheck = ({ args }) => {
   console.log(`✓ ${basename(path)} — ${spec.slides.length} slides, clock consistent`);
   const open = spec.slides.filter((s) => s.flag);
   if (open.length) console.log(`  ⚠ ${open.length} open FLAG(s)`);
+  const advisories = slideLoadAdvisories(spec);
+  if (advisories.length) {
+    console.log(`  ~ ${advisories.length} load advisory(ies) — never block; numbers for the one-idea judgement:`);
+    for (const a of advisories) console.log(`      slide ${a.slide}: ${a.message}`);
+  }
   return 0;
 };
 
@@ -882,7 +1200,21 @@ const cmdApprove = ({ args }) => {
  * mode — a tool that can be asked to emit an unapproved deck eventually will be. A stray
  * `--final` is accepted as a no-op so old habit still works.
  */
-const cmdBuild = ({ args }) => {
+/** Asks for the deck language on a terminal. Enter takes the default, English. */
+async function askLanguage() {
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    for (;;) {
+      const answer = (await rl.question('Deck language — en / id / bilingual [en]: ')).trim() || 'en';
+      if (DECK_LANGS.includes(answer)) return answer;
+      console.log('  ✗ choose en, id or bilingual');
+    }
+  } finally {
+    rl.close();
+  }
+}
+
+const cmdBuild = async ({ args, options }) => {
   const path = args[0];
   if (!path) {
     console.error('  ✗ no naskah given');
@@ -907,6 +1239,36 @@ const cmdBuild = ({ args }) => {
   }
   console.log(`  ✓ ${approval.message}`);
 
+  // The language gate (ADR 0011): asked on a terminal, required as --lang everywhere else.
+  const lang = options.lang ?? (process.stdin.isTTY ? await askLanguage() : null);
+  if (!DECK_LANGS.includes(lang)) {
+    const got = lang === null ? ' (no terminal to ask)' : ` (got "${lang}")`;
+    console.error(`✗ build needs a deck language: --lang en | id | bilingual${got}`);
+    return 1;
+  }
+
+  let translations = null;
+  if (lang !== 'en') {
+    const tl = translationLangOf(lang);
+    const file = join(dirname(path), `${basename(path, '.md')}.${tl}.json`);
+    if (!existsSync(file)) {
+      console.error(`✗ ${basename(file)} not found — a ${lang} deck needs it. Run: node deck.mjs translate ${basename(path)} ${tl}`);
+      return 1;
+    }
+    try {
+      translations = JSON.parse(readFileSync(file, 'utf8'));
+    } catch (err) {
+      console.error(`✗ ${basename(file)} is not valid JSON — ${err.message.split('\n')[0]}`);
+      return 1;
+    }
+    const problems = translationErrors(spec, translations, tl);
+    if (problems.length) {
+      console.error(`✗ ${basename(file)} — ${problems.length} problem(s)`);
+      reportErrors(problems);
+      return 1;
+    }
+  }
+
   const fm = spec.frontmatter;
   const course = fm.course ?? basename(dirname(path));
   const label = fm.session !== undefined
@@ -914,31 +1276,51 @@ const cmdBuild = ({ args }) => {
     : course;
   const dir = fm.out ? join(dirname(path), fm.out) : dirname(path);
 
-  // Check the tooling before writing anything: a missing workspace must never leave a
-  // Slides.md behind that looks like a finished build.
-  const slidevBin = findSlidev();
-  if (!slidevBin.ok) {
-    console.error(`✗ ${slidevBin.message}`);
+  // Check the tooling before writing anything: a missing workspace must never leave an HTML
+  // behind that looks like a finished build when its PDF was never made.
+  const workspace = revealWorkspace();
+  if (!workspace.ok) {
+    console.error(`✗ ${workspace.message}`);
     return 1;
   }
 
-  const mdPath = join(dir, `${label} - Slides.md`);
-  writeFileSync(mdPath, renderSlidev(spec));
-  console.log(`  ✓ ${basename(mdPath)}`);
-
-  const pdfPath = join(dir, `${label} - Slides.pdf`);
-  const pdf = exportSlidev(slidevBin.bin, mdPath, pdfPath, 'pdf');
-  if (!pdf.ok) {
-    console.error(`✗ ${basename(pdfPath)} — ${pdf.message}`);
+  const base = join(dir, lang === 'en' ? `${label} - Slides` : `${label} - Slides - ${lang}`);
+  const studentPdf = `${base} - Student.pdf`;
+  try {
+    await exportPdf(renderPrintHtml(spec, { audience: 'student', lang, translations }), studentPdf);
+    console.log(`  ✓ ${basename(studentPdf)}`);
+  } catch (err) {
+    console.error(`✗ PDF export failed — ${err.message}. If Chromium is missing: cd "${workspace.dir}" && npx playwright-chromium install chromium`);
     return 1;
   }
-  console.log(`  ✓ ${basename(pdfPath)}`);
 
-  // The editable PPTX is a convenience; the PDF is what goes to RISE, so it only warns.
-  const pptxPath = join(dir, `${label} - Slides.pptx`);
-  const pptx = exportSlidev(slidevBin.bin, mdPath, pptxPath, 'pptx-editable');
-  if (pptx.ok) console.log(`  ✓ ${basename(pptxPath)}`);
-  else console.log(`  ⚠ ${basename(pptxPath)} skipped — ${pptx.message}`);
+  // The HTML is written last: it is the file the lecturer presents, so it appears only with its PDF.
+  const htmlPath = `${base}.html`;
+  writeFileSync(htmlPath, renderRevealHtml(spec, { audience: 'instructor', lang, translations }));
+  console.log(`  ✓ ${basename(htmlPath)}`);
+  return 0;
+};
+
+/** Writes the translation skeleton for a naskah. Refuses to overwrite a file someone has filled in. */
+const cmdTranslate = ({ args }) => {
+  const [path, lang] = args;
+  if (!path || lang !== 'id') {
+    console.error('  ✗ usage: translate <naskah.md> id');
+    return 1;
+  }
+  const { spec, errors } = loadNaskah(path);
+  if (errors.length) {
+    console.error(`✗ ${basename(path)} — fix the naskah first`);
+    reportErrors(errors);
+    return 1;
+  }
+  const file = join(dirname(path), `${basename(path, '.md')}.${lang}.json`);
+  if (existsSync(file)) {
+    console.error(`  ✗ ${basename(file)} exists — edit it, or delete it to start over`);
+    return 1;
+  }
+  writeFileSync(file, `${JSON.stringify(translationSkeleton(spec, lang), null, 2)}\n`);
+  console.log(`  ✓ ${basename(file)} — ${spec.slides.length} slides to translate; fill every empty field`);
   return 0;
 };
 
@@ -1006,18 +1388,20 @@ const cmdScan = ({ command, args, options }) => {
 };
 
 const COMMANDS = {
+  prep: cmdPrep,
   session: cmdSession,
   restamp: cmdRestamp,
   check: cmdCheck,
   render: cmdRender,
   approve: cmdApprove,
   build: cmdBuild,
+  translate: cmdTranslate,
   status: cmdStatus,
   scan: cmdScan,
   sanitise: cmdScan,
 };
 
-function main() {
+async function main() {
   const context = parseArgs(process.argv.slice(2));
   if (!context.command || context.flags.has('help')) {
     console.log(USAGE);
@@ -1032,5 +1416,5 @@ function main() {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  process.exitCode = main();
+  process.exitCode = await main();
 }
