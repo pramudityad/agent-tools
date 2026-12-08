@@ -17,7 +17,7 @@
 
 **Blocked by:** none (independent of ticket 01).
 
-**Status:** done
+**Status:** done (commit 6affd31)
 
 - [x] `sub-cpmk:` documented in `FORMAT.md` frontmatter grammar
 - [x] `check --rps` fails a paraphrased quote, passes one that differs only in whitespace,
