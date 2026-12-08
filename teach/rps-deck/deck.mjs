@@ -27,7 +27,12 @@ function parseFrontmatter(text) {
   for (const line of match[1].split('\n')) {
     const kv = /^([\w-]+):\s*(.*)$/.exec(line);
     if (!kv) continue;
-    let value = kv[2].trim().replace(/^["'](.*)["']$/, '$1');
+    let value = kv[2].trim();
+    // A trailing ` # …` comment is part of the documented grammar (FORMAT.md's frontmatter
+    // example) — strip it before quote-unwrapping, or `105 # note` parses as a string and
+    // `"18:15" # note` never unwraps at all.
+    const quoted = /^["'](.*)["']\s*(?:#.*)?$/.exec(value);
+    value = quoted ? quoted[1] : value.replace(/\s+#.*$/, '').trim();
     frontmatter[kv[1]] = /^-?\d+$/.test(value) ? Number(value) : value;
   }
   return { frontmatter, body: text.slice(match[0].length) };

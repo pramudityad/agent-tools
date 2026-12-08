@@ -65,11 +65,12 @@ One check per sesi, at the point where the instruction must be understood before
 - Introduce ≤ 3–4 new terms per slide; gloss each at first use (`student-friendly-glossa-2026-09-17.md`).
 - **Expertise reversal:** the room is mixed (career-changers + working developers). Scaffolds that help
   novices bore experts — keep the extra scaffold in **NOTES/Contoh/FINE** (opt-in), not on the main line.
-- A dense table that is meant to be read must be `HOLD` or `VEIL`d; do not flash it for 30 seconds.
+- A dense table that is meant to be read must be on a `HOLD` slide; do not flash it for 30 seconds.
 
 ## 6. Predict-then-reveal and productive struggle (Kapur; Bjork "desirable difficulty")
 
-- Where a concept has a surprising answer, ask for a prediction **before** the reveal (`VEIL`).
+- Where a concept has a surprising answer, ask for a prediction **before** the reveal —
+  collect answers first (chat or hands), then advance to the reveal slide.
 - Attempt-before-explanation is valuable only when the task is within reach; give the explanation
   right after. Don't leave a failed attempt hanging at a break.
 - Prefer a **named misconception** as the reveal target over a generic "any questions?".

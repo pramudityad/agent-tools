@@ -115,8 +115,12 @@ When the draft is done, load the `humanizer` skill and run its pass on the naska
 (KONTEN, NOTES, delivery script) before `restamp`/`check`; what it may and may not touch:
 `references/humanize-naskah.md`.
 Write in the character and register (Anda) of `~/.claude/skills/cakrawala/SOUL.md`.
-Teaching-craft rules to author against (retrieval opener, I do / We do before a lab, hinge
-question + decision rule, exit ticket, one idea per slide): `references/pedagogy-checklist.md`.
+Write the first draft in the canonical arc — opener → link → intention → per-UNIT
+I do / We do / hinge / You do → exit ticket — from `templates/lesson-arc.md`, following
+`references/lesson-shape.md`: the shape is an authoring contract, so the review pass
+below confirms rather than reworks. Teaching-craft rules to author against (retrieval
+opener, I do / We do before a lab, hinge question + decision rule, exit ticket, one idea
+per slide): `references/pedagogy-checklist.md`.
 Field-tested authoring aids: the delayed-example pattern for any lab that ends in a `HOLD`
 (`references/lab-example-pattern.md`), a one-line first-use gloss for dense English terms
 (`references/student-friendly-glossa-2026-09-17.md`), and a pengampu-only delivery section

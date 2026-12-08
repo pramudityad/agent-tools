@@ -784,6 +784,71 @@ test('extract with no selector returns the document unchanged', () => {
   assert.equal(extract(DOC, {}), DOC);
 });
 
+// ── seam: the stubs content contract ─────────────────────────────────────────
+//
+// rps-deck's artifact is not only deck.mjs — the skill content in stubs/ is what agents
+// load. Same contract as cakrawala's test: every relative path SKILL.md names ships, and
+// the lesson-shape authoring contract stays linked from the authoring step.
+
+const STUBS = join(HERE, 'stubs');
+const skillMd = readFileSync(join(STUBS, 'SKILL.md'), 'utf8');
+
+test('every reference, template or script SKILL.md names ships in stubs/', () => {
+  for (const m of skillMd.matchAll(/`((?:references|templates|scripts)\/[^`]+)`/g)) {
+    assert.ok(existsSync(join(STUBS, m[1])), `SKILL.md names ${m[1]} but it does not exist`);
+  }
+});
+
+test('the lesson shape stays linked from the authoring step', () => {
+  assert.ok(existsSync(join(STUBS, 'references/lesson-shape.md')), 'lesson-shape.md missing');
+  assert.ok(existsSync(join(STUBS, 'templates/lesson-arc.md')), 'lesson-arc.md missing');
+  assert.ok(skillMd.includes('`references/lesson-shape.md`'), 'SKILL.md dropped the shape link');
+  assert.ok(skillMd.includes('`templates/lesson-arc.md`'), 'SKILL.md dropped the scaffold link');
+});
+
+// A trailing ` # …` comment is documented frontmatter grammar (FORMAT.md) and the scaffold
+// uses it for the slot-truth reminders. Comments must not leak into values.
+test('frontmatter strips inline comments, quoted or bare', () => {
+  const { frontmatter } = parseSpec(`---
+slot-start: "18:15"      # the real slot
+slot-minutes: 105        # the real minutes
+topic: "BI # 1"          # a quoted value containing # stays whole
+---
+
+### SLIDE 1 · X
+**VISUAL** — v.
+**KONTEN**
+k
+**NOTES** n
+`);
+  assert.equal(frontmatter['slot-start'], '18:15');
+  assert.equal(frontmatter['slot-minutes'], 105);
+  assert.equal(frontmatter['topic'], 'BI # 1');
+});
+
+// The scaffold itself must be grammatical: fill its placeholders with a real course and
+// slot, adjust one DUR so Σ DUR = slot-minutes, restamp, and check passes — proof that
+// the arc's shape and FORMAT's grammar agree, which is the whole point of the template.
+test('a filled lesson-arc scaffold passes restamp and check', () => {
+  const scaffold = readFileSync(join(STUBS, 'templates/lesson-arc.md'), 'utf8');
+  const dirArc = mkdtempSync(join(tmpdir(), 'rps-deck-arc-'));
+  const filled = scaffold
+    .replace('COURSE-AS-SLOTS-JSON-KEYS-IT', 'Business Intelligence Systems')
+    .replace('session: N', 'session: 1')
+    .replace('slot-start: "HH:MM"', 'slot-start: "18:15"')
+    .replace('slot-minutes: NN', 'slot-minutes: 105')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace('**DUR** 30', '**DUR** 39'); // placeholders sum to 96; the lab takes the 9 to reach 105
+  const file = join(dirArc, 'Sesi 01 - Naskah.md');
+  writeFileSync(file, filled);
+  const stamp = run(['restamp', file], dirArc);
+  assert.equal(stamp.status, 0, stamp.out);
+  assert.match(stamp.out, /10 slides/);
+  const checked = run(['check', file], dirArc);
+  assert.equal(checked.status, 0, checked.out);
+  assert.match(checked.out, /10 slides, clock consistent/);
+});
+
 if (failed.length) {
   // The summary has to be unmissable: a bare pass count printed alongside failures once
   // let a red suite be reported as green.
