@@ -6,7 +6,7 @@ what goes in the Tugas ledger's `feedback` column. Distill the three from
 `GarethManning/education-agent-skills` the way `rps-deck`'s pedagogy-checklist was distilled,
 and gate the skill content with a `test.mjs` install contract.
 
-**Status:** done
+**Status:** done (commit dfec525)
 
 - [x] `references/rubric-quality.md` — descriptive level cells, kind-not-amount adjacent
       levels, one DoD line per criterion, the calibration note, single-point-is-formative-only
