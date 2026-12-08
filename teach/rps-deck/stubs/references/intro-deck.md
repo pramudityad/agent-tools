@@ -18,5 +18,5 @@ Content shape: cover → siapa saya → timeline perjalanan → what-I-build →
 - Contact block: institutional email as the primary channel, a stated reply SLA, and a
   flexible form of address.
 
-The old Playwright print recipe was retired with the HTML decks (ADR 0009); export through
-the Slidev workspace instead (`slidev.md`).
+The intro deck is hand-built, not a `build` output, so the English-only check (ADR 0010) does
+not apply to it. To print it, use the Chromium pinned in the reveal workspace (`reveal.md`).

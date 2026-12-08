@@ -50,15 +50,15 @@ because the failure worth stopping is approve → tweak → ship.
 _Avoid_: sign-off, review status (review is the act; approval is the record).
 
 **Deck**:
-`<course> - Sesi NN - Slides.md` — the Slidev source `build` derives from an approved naskah —
-plus its exports `Slides.pdf` (what goes to RISE) and `Slides.pptx`. Never hand-edited;
-regenerate from the naskah instead (ADR 0009).
+`<course> - Sesi NN - Slides.html` — the reveal.js instructor deck `build` derives from an approved
+naskah — plus `Slides - Student.pdf` (no notes). The naskah itself is the instructor's record.
+Never hand-edited; regenerate from the naskah instead (ADR 0010).
 _Avoid_: visual deck, hand-built deck, Deck Pengampu, slides (alone, ambiguous with the
 naskah's `### SLIDE` blocks).
 
 **Marker** (retired, ADR 0009; no code reads them any more):
 A word plus a space applied to the segment it starts — `LEAD:`, `PANEL`, `NUM`, `VEIL`,
-`TODO`. Only Sesi 01–14 naskah carry them; new `KONTEN` is Slidev markdown.
+`TODO`. Only Sesi 01–14 naskah carry them; new `KONTEN` is Markdown rendered by reveal.js.
 _Avoid_: tag (reserved for the on-slide `HOLD`/`FLAG` chips), directive, shortcode.
 
 **FLAG**:
@@ -71,6 +71,11 @@ The check that must return nothing before a sanitised artifact is projectable. R
 rename map *and* the generic identifier classes, because the map is only as good as the
 reading that produced it.
 _Avoid_: audit, lint, redaction check.
+
+**Deck language**:
+`en`, `id` or `bilingual`, chosen when `build` runs. The naskah is always English; `id` and `bilingual`
+read a reviewed translation file pinned by hash to each slide's English (ADR 0011).
+_Avoid_: locale, language setting (the naskah has no language switch).
 
 **Deck type**:
 `teaching` or `logistics`. A logistics deck (exam, presentation session) is exempt from the

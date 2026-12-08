@@ -23,7 +23,7 @@ function run(args, cwd, extraEnv = {}) {
   }
 }
 
-import { parseSpec, validate, renderSlidev, scanResiduals, restamp, renderMateri, approve, approvalState, parseRps, extract, applyMap, checkSlotTruth, checkVerbatimSubCpmk, slideLoadAdvisories, LOAD_THRESHOLDS } from './deck.mjs';
+import { parseSpec, validate, renderRevealHtml, renderPrintHtml, indonesianWords, englishSlideErrors, scanResiduals, restamp, renderMateri, approve, approvalState, parseRps, extract, applyMap, checkSlotTruth, checkVerbatimSubCpmk, slideLoadAdvisories, LOAD_THRESHOLDS } from './deck.mjs';
 
 let passed = 0;
 const failed = [];
@@ -50,16 +50,16 @@ slot-minutes: 105
 
 ## 8. Manifest slide
 
-### SLIDE 1 · Judul
-**VISUAL** — slide judul, tanpa gambar.
+### SLIDE 1 · Title
+**VISUAL** — title slide, no picture.
 **KONTEN**
 LEAD: Business Intelligence Systems
 **NOTES** \`[min 000 · 18:15]\` Biarkan tampil sampai 18:15 tepat.
 
-### SLIDE 2 · Malam ini
-**VISUAL** — tabel 3 kolom.
+### SLIDE 2 · Tonight
+**VISUAL** — three-column table.
 **KONTEN**
-- Pembuka
+- Opening
 **NOTES** \`[min 008 · 18:23]\` Katakan sesi selesai 20:00.
 `;
 
@@ -76,8 +76,8 @@ test('parses each slide with number, title, visual, konten and notes', () => {
   assert.equal(spec.slides.length, 2);
   const [one, two] = spec.slides;
   assert.equal(one.n, 1);
-  assert.equal(one.title, 'Judul');
-  assert.match(one.visual, /slide judul/);
+  assert.equal(one.title, 'Title');
+  assert.match(one.visual, /title slide/);
   assert.match(one.konten, /LEAD: Business Intelligence Systems/);
   assert.equal(one.min, 0);
   assert.equal(one.clock, '18:15');
@@ -244,7 +244,7 @@ const dir = mkdtempSync(join(tmpdir(), 'rps-deck-'));
 const FLAGGED = MINIMAL.replace('**NOTES** `[min 008 · 18:23]`', '**FLAG** butuh dua angka\n**NOTES** `[min 008 · 18:23]`');
 writeFileSync(join(dir, 'ok.md'), MINIMAL);
 writeFileSync(join(dir, 'flagged.md'), FLAGGED);
-writeFileSync(join(dir, 'broken.md'), MINIMAL.replace('**VISUAL** — tabel 3 kolom.\n', ''));
+writeFileSync(join(dir, 'broken.md'), MINIMAL.replace('**VISUAL** — three-column table.\n', ''));
 
 test('check passes a clean spec', () => {
   const { status, out } = run(['check', 'ok.md'], dir);
@@ -270,104 +270,177 @@ test('check refuses a naskah whose slot-minutes disagrees with the real course s
   assert.match(out, /slot-minutes 150 disagrees with the real Business Intelligence Systems slot \(105 min\)/);
 });
 
-const SLIDES_NAME = 'Business Intelligence Systems - Sesi 01 - Slides.md';
-const PDF_NAME = 'Business Intelligence Systems - Sesi 01 - Slides.pdf';
-const PPTX_NAME = 'Business Intelligence Systems - Sesi 01 - Slides.pptx';
+const SLIDES_NAME = 'Business Intelligence Systems - Sesi 01 - Slides.html';
+const STUDENT_PDF = 'Business Intelligence Systems - Sesi 01 - Slides - Student.pdf';
 
-// A stand-in Slidev workspace: a `slidev` script that honours --output the way the real
-// one does, so build's wiring is tested without a 1-minute install or a browser.
-function fakeWorkspace({ failPptx = false } = {}) {
-  const ws = mkdtempSync(join(tmpdir(), 'rps-deck-ws-'));
-  mkdirSync(join(ws, 'node_modules', '.bin'), { recursive: true });
-  const bin = join(ws, 'node_modules', '.bin', 'slidev');
-  writeFileSync(bin, `#!/bin/sh
-while [ $# -gt 0 ]; do case "$1" in --output) out="$2"; shift;; --format) fmt="$2"; shift;; esac; shift; done
-if [ "$fmt" = "pptx-editable" ] && [ "${failPptx ? '1' : ''}" = "1" ]; then echo "pptx boom" >&2; exit 3; fi
-echo fake > "$out"
-`);
-  chmodSync(bin, 0o755);
-  return ws;
-}
-const WS = fakeWorkspace();
-const env = { RPS_DECK_SLIDEV_DIR: WS };
+// `build` renders through the pinned reveal/ workspace, and the PDF step runs its Chromium.
+// Install it once with: cd reveal && npm install && npx playwright-chromium install chromium
 
 // `build` is a single unconditional gate: no open FLAG and a fresh approval, or nothing
 // is written. There is no lesser "preview an unapproved draft" mode any more.
 
 test('build refuses while a FLAG is open, approved or not', () => {
-  const { status, out } = run(['build', 'flagged.md'], dir, env);
+  const { status, out } = run(['build', '--lang', 'en', 'flagged.md'], dir);
   assert.equal(status, 1, out);
   assert.match(out, /FLAG/);
   assert.ok(!existsSync(join(dir, SLIDES_NAME)), 'nothing written while a FLAG is open');
 });
 
 test('build refuses an unapproved naskah', () => {
-  const { status, out } = run(['build', 'ok.md'], dir, env);
+  const { status, out } = run(['build', '--lang', 'en', 'ok.md'], dir);
   assert.equal(status, 1, out);
   assert.match(out, /not approved/i);
 });
 
 test('build refuses a stale approval', () => {
   writeFileSync(join(dir, 'appr.md'), approve(MINIMAL, '2026-09-04'));
-  assert.equal(run(['build', 'appr.md'], dir, env).status, 0, 'approved build works');
+  assert.equal(run(['build', '--lang', 'en', 'appr.md'], dir).status, 0, 'approved build works');
   // one character of note text changes, and the approval no longer describes the file
   writeFileSync(join(dir, 'appr.md'), approve(MINIMAL, '2026-09-04').replace('20:00.', '20:05.'));
-  const { status, out } = run(['build', 'appr.md'], dir, env);
+  const { status, out } = run(['build', '--lang', 'en', 'appr.md'], dir);
   assert.equal(status, 1, out);
   assert.match(out, /changed since approval|stale/i);
 });
 
 test('a stray --final is a harmless no-op, not an error', () => {
   writeFileSync(join(dir, 'appr2.md'), approve(MINIMAL, '2026-09-04'));
-  const { status, out } = run(['build', '--final', 'appr2.md'], dir, env);
+  const { status, out } = run(['build', '--lang', 'en', '--final', 'appr2.md'], dir);
   assert.equal(status, 0, out);
 });
 
-test('build emits one file, named from course + session — no separate materi html', () => {
-  // Sesi 1-4's own decks are named "Sesi NN - Slides.html" inside their course folder; the
-  // course name is added so the file self-identifies once copied out of that folder. The
-  // student deliverable stays Materi.md (via `render`) — build never touches it.
+test('build emits the HTML and the student PDF only, named from course + session', () => {
+  // The course name is part of the file name so it self-identifies once copied out of its
+  // course folder. The student deliverable stays Materi.md (via `render`) — build never touches it.
   writeFileSync(join(dir, 'named.md'), approve(MINIMAL.replace('course: Business Intelligence Systems', 'course: Web Application Development'), '2026-09-04'));
-  const { status, out } = run(['build', 'named.md'], dir, env);
+  const { status, out } = run(['build', '--lang', 'en', 'named.md'], dir);
   assert.equal(status, 0, out);
-  assert.ok(existsSync(join(dir, 'Web Application Development - Sesi 01 - Slides.md')), 'named from course + session');
-  assert.ok(existsSync(join(dir, 'Web Application Development - Sesi 01 - Slides.pdf')), 'pdf export lands beside it');
-  assert.ok(!existsSync(join(dir, 'Web Application Development - Sesi 01 - Slides.html')), 'the html renderer is no longer called');
+  const base = 'Web Application Development - Sesi 01 - Slides';
+  assert.ok(existsSync(join(dir, `${base}.html`)), 'the reveal.js deck');
+  assert.ok(existsSync(join(dir, `${base} - Student.pdf`)), 'student PDF');
+  assert.ok(!existsSync(join(dir, `${base} - Instructor.pdf`)), 'no instructor PDF: the naskah is the instructor record');
+  assert.ok(!existsSync(join(dir, `${base}.md`)), 'no Slidev source is written');
+  assert.ok(!existsSync(join(dir, `${base}.pptx`)), 'no PPTX export');
 });
 
-test('the built deck carries speaker notes — it is the instructor file, kept local', () => {
-  writeFileSync(join(dir, 'appr3.md'), approve(MINIMAL, '2026-09-04'));
-  run(['build', 'appr3.md'], dir, env);
-  const md = readFileSync(join(dir, SLIDES_NAME), 'utf8');
-  assert.ok(md.includes('Katakan sesi selesai'), 'note text present — this file is the instructor deck, kept local');
-});
-
-test('build writes the PDF and the PPTX through the workspace', () => {
+test('build PDFs are real PDFs', () => {
   writeFileSync(join(dir, 'ex.md'), approve(MINIMAL, '2026-09-04'));
-  const { status, out } = run(['build', 'ex.md'], dir, env);
-  assert.equal(status, 0, out);
-  assert.ok(existsSync(join(dir, PDF_NAME)));
-  assert.ok(existsSync(join(dir, PPTX_NAME)));
+  assert.equal(run(['build', '--lang', 'en', 'ex.md'], dir).status, 0);
+  assert.equal(readFileSync(join(dir, STUDENT_PDF)).subarray(0, 5).toString(), '%PDF-');
 });
 
-test('a failed PPTX export warns but the build still succeeds', () => {
-  writeFileSync(join(dir, 'ex2.md'), approve(MINIMAL, '2026-09-04'));
-  const { status, out } = run(['build', 'ex2.md'], dir, { RPS_DECK_SLIDEV_DIR: fakeWorkspace({ failPptx: true }) });
-  assert.equal(status, 0, out);
-  assert.match(out, /Slides\.pptx.*(skipped|failed)/i);
-  assert.ok(existsSync(join(dir, PDF_NAME)));
-});
-
-test('a missing workspace fails loudly and names the install command', () => {
-  writeFileSync(join(dir, 'ex3.md'), approve(MINIMAL, '2026-09-04'));
-  const { status, out } = run(['build', 'ex3.md'], dir, { RPS_DECK_SLIDEV_DIR: join(tmpdir(), 'no-such-slidev-ws') });
+test('a missing workspace fails loudly, names the install command, and writes no HTML', () => {
+  const fresh = mkdtempSync(join(tmpdir(), 'rps-deck-nows-'));
+  writeFileSync(join(fresh, 'ex3.md'), approve(MINIMAL, '2026-09-04'));
+  const { status, out } = run(['build', '--lang', 'en', 'ex3.md'], fresh, { RPS_DECK_REVEAL_DIR: join(fresh, 'no-such-reveal-ws') });
   assert.notEqual(status, 0, out);
   assert.match(out, /npm install/);
+  assert.ok(!existsSync(join(fresh, 'Business Intelligence Systems - Sesi 01 - Slides.html')), 'no HTML without its PDFs');
 });
 
-// ── seam 1: renderSlidev ─────────────────────────────────────────────────────
+// ── language gate (ADR 0011) ──────────────────────────────────────────────────
+// The naskah is English. `build` asks which deck language to emit: en, id or bilingual.
+// id and bilingual read a reviewed translation file beside the naskah, keyed by a hash of
+// each slide's English text, so a changed slide cannot ship an old translation.
 
-const SLIDEV_SRC = `---
+const LANG_DIR = mkdtempSync(join(tmpdir(), 'rps-deck-lang-'));
+const LANG_NAME = 'Sesi 01 - Naskah.md';
+const TRANSLATIONS = 'Sesi 01 - Naskah.id.json';
+const EN_BASE = 'Business Intelligence Systems - Sesi 01 - Slides';
+const ID_BASE = 'Business Intelligence Systems - Sesi 01 - Slides - id';
+const BI_BASE = 'Business Intelligence Systems - Sesi 01 - Slides - bilingual';
+writeFileSync(join(LANG_DIR, LANG_NAME), approve(MINIMAL, '2026-09-04'));
+const fillTranslations = (fill) => {
+  const file = join(LANG_DIR, TRANSLATIONS);
+  const data = JSON.parse(readFileSync(file, 'utf8'));
+  fill(data.slides);
+  writeFileSync(file, JSON.stringify(data, null, 2));
+};
+
+test('build with no --lang and no terminal refuses, names the three choices, and writes nothing', () => {
+  const { status, out } = run(['build', LANG_NAME], LANG_DIR);
+  assert.equal(status, 1, out);
+  assert.match(out, /--lang/);
+  assert.match(out, /en.*id.*bilingual/);
+  assert.ok(!existsSync(join(LANG_DIR, `${EN_BASE}.html`)));
+});
+
+test('build --lang en emits the English deck, as before', () => {
+  const { status, out } = run(['build', '--lang', 'en', LANG_NAME], LANG_DIR);
+  assert.equal(status, 0, out);
+  assert.ok(existsSync(join(LANG_DIR, `${EN_BASE}.html`)));
+  assert.ok(existsSync(join(LANG_DIR, `${EN_BASE} - Student.pdf`)));
+});
+
+test('translate writes a skeleton with one entry per slide and no text filled in', () => {
+  const { status, out } = run(['translate', LANG_NAME, 'id'], LANG_DIR);
+  assert.equal(status, 0, out);
+  const data = JSON.parse(readFileSync(join(LANG_DIR, TRANSLATIONS), 'utf8'));
+  assert.equal(data.lang, 'id');
+  assert.equal(Object.keys(data.slides).length, 2);
+  assert.match(data.slides['1'].sha, /^[0-9a-f]{64}$/);
+  assert.equal(data.slides['1'].title, '');
+});
+
+test('build --lang id refuses while a translation field is still empty', () => {
+  const { status, out } = run(['build', '--lang', 'id', LANG_NAME], LANG_DIR);
+  assert.equal(status, 1, out);
+  assert.match(out, /slide 1 title has no id translation/);
+  assert.ok(!existsSync(join(LANG_DIR, `${ID_BASE}.html`)), 'nothing written');
+});
+
+test('build --lang id without any translation file names the file it needs', () => {
+  const bare = mkdtempSync(join(tmpdir(), 'rps-deck-notr-'));
+  writeFileSync(join(bare, LANG_NAME), approve(MINIMAL, '2026-09-04'));
+  const { status, out } = run(['build', '--lang', 'id', LANG_NAME], bare);
+  assert.equal(status, 1, out);
+  assert.match(out, /Sesi 01 - Naskah\.id\.json/);
+  assert.match(out, /translate/);
+});
+
+test('build --lang id emits an Indonesian deck once the translation is filled', () => {
+  fillTranslations((slides) => {
+    slides['1'].title = 'Judul';
+    slides['1'].unit = 'U1 · Pembuka';
+    slides['1'].konten = 'LEAD: Business Intelligence Systems';
+    slides['2'].title = 'Malam ini';
+    slides['2'].konten = '- Pembuka';
+  });
+  const { status, out } = run(['build', '--lang', 'id', LANG_NAME], LANG_DIR);
+  assert.equal(status, 0, out);
+  const page = readFileSync(join(LANG_DIR, `${ID_BASE}.html`), 'utf8');
+  assert.match(page, /<html lang="id">/);
+  assert.ok(page.includes('Malam ini'), 'Indonesian slide title');
+  assert.ok(!page.includes('>Tonight<'), 'English title is not shown');
+  assert.ok(existsSync(join(LANG_DIR, `${ID_BASE} - Student.pdf`)));
+});
+
+test('build --lang id refuses a translation whose English slide has changed since it was written', () => {
+  const naskah = join(LANG_DIR, LANG_NAME);
+  writeFileSync(naskah, approve(readFileSync(naskah, 'utf8').replace('- Opening', '- Opening, revised'), '2026-09-05'));
+  const { status, out } = run(['build', '--lang', 'id', LANG_NAME], LANG_DIR);
+  assert.equal(status, 1, out);
+  assert.match(out, /slide 2 translation is stale/);
+  writeFileSync(naskah, approve(MINIMAL, '2026-09-04'));
+});
+
+test('build --lang bilingual shows the English and Indonesian text together', () => {
+  const { status, out } = run(['build', '--lang', 'bilingual', LANG_NAME], LANG_DIR);
+  assert.equal(status, 0, out);
+  const page = readFileSync(join(LANG_DIR, `${BI_BASE}.html`), 'utf8');
+  assert.ok(page.includes('>Tonight<'), 'English shown');
+  assert.ok(page.includes('Malam ini'), 'Indonesian shown');
+  assert.match(page, /<div class="translation" lang="id">/);
+});
+
+test('build --lang bilingual puts the two languages side by side, so neither runs off the page', () => {
+  const page = readFileSync(join(LANG_DIR, `${BI_BASE}.html`), 'utf8');
+  assert.match(page, /<div class="bilingual"><div class="en">/);
+  assert.match(page, /<div class="translation" lang="id">/);
+});
+
+// ── seam 1: renderRevealHtml and renderPrintHtml ─────────────────────────────
+
+const REVEAL_SRC = `---
 course: Business Intelligence Systems
 session: 1
 topic: Pengantar BI
@@ -375,80 +448,139 @@ slot-start: "18:15"
 slot-minutes: 105
 ---
 
-### SLIDE 1 · Judul
-**UNIT** — U1 · Pembuka
-**VISUAL** — tanpa gambar.
+### SLIDE 1 · Title
+**UNIT** — U1 · Opening
+**VISUAL** — no picture here.
 **KONTEN**
-# Judul sendiri
-- satu
-- dua
-**NOTES** \`[min 000 · 18:15]\` Sambut kelas.
+# Own heading
+- one
+- two
+**NOTES** \`[min 000 · 18:15]\` Welcome the class.
 
 ### SLIDE 2 · Lab
-**VISUAL** — tabel.
+**VISUAL** — table.
 **KONTEN**
 | a | b |
 | :---- | :---- |
 | 1 | 2 |
 **HOLD**
-**NOTES** \`[min 005 · 18:20]\` Tahan layar.
+**NOTES** \`[min 005 · 18:20]\` Hold the screen.
 
-### SLIDE 3 · Penutup
-**UNIT** — U2 · Penutup
+### SLIDE 3 · Closing
+**UNIT** — U2 · Closing
 **VISUAL** — x.
 **KONTEN**
-Terima kasih
-**NOTES** \`[min 010 · 18:25]\` Selesai.
+Thank you
+**KONTEN-MAHASISWA**
+Thank you, student copy
+**NOTES** \`[min 010 · 18:25]\` Done.
 `;
-const slidev = () => renderSlidev(parseSpec(SLIDEV_SRC));
+const revealSpec = () => parseSpec(REVEAL_SRC);
+const html = () => renderRevealHtml(revealSpec());
+const studentPrint = () => renderPrintHtml(revealSpec(), { audience: 'student' });
 
-test('slidev: KONTEN passes through byte for byte', () => {
-  const md = slidev();
-  const spec = parseSpec(SLIDEV_SRC);
-  for (const slide of spec.slides) assert.ok(md.includes(slide.konten), `slide ${slide.n} konten intact`);
+test('reveal: KONTEN is rendered as Markdown into its slide', () => {
+  const page = html();
+  assert.match(page, /<section data-slide="1">[\s\S]*<h1>Own heading<\/h1>[\s\S]*<li>one<\/li>/);
 });
 
-test('slidev: NOTES appear only in the trailing presenter comment, with the stamp', () => {
-  const md = slidev();
-  assert.ok(md.includes('<!--\n[min 000 · 18:15] Sambut kelas.\n-->'));
-  assert.equal(md.split('Sambut kelas.').length - 1, 1, 'notes once, nowhere else');
-  assert.ok(!md.includes('tanpa gambar'), 'VISUAL is not rendered');
+test('reveal: NOTES appear only in the speaker-notes aside, with the stamp', () => {
+  const page = html();
+  assert.ok(page.includes('<aside class="notes">[min 000 · 18:15] Welcome the class.</aside>'));
+  assert.equal(page.split('Welcome the class.').length - 1, 1, 'notes once, nowhere else');
+  assert.ok(!page.includes('no picture here'), 'VISUAL is not rendered');
 });
 
-test('slidev: HOLD becomes class: hold, and only on the HOLD slide', () => {
-  const md = slidev();
-  assert.equal(md.split('class: hold').length - 1, 1);
-  assert.match(md, /class: hold\n---\n[\s\S]*## Lab/);
+test('reveal: HOLD becomes a hold class, and only on the HOLD slide', () => {
+  const page = html();
+  assert.equal(page.split('<section class="hold"').length - 1, 1);
+  assert.match(page, /<section class="hold" data-slide="2">/);
 });
 
-test('slidev: each UNIT start emits one section divider', () => {
-  const md = slidev();
-  assert.equal(md.split('layout: section').length - 1, 2);
-  assert.match(md, /layout: section\n---\n\n# U1 · Pembuka/);
+test('reveal: each UNIT start emits one section divider', () => {
+  assert.equal(html().split('class="section-divider"').length - 1, 2);
+  assert.match(html(), /<section class="section-divider"><h1>U1 · Opening<\/h1><\/section>/);
 });
 
-test('slidev: slide count = naskah slides + UNIT dividers', () => {
-  // 3 naskah slides + 2 dividers = 5 slides: 4 separators after the first, 2 of those
-  // (U2 divider, HOLD) carry frontmatter and so add a closing ---; headmatter is 2 lines.
-  const separators = slidev().split('\n').filter((l) => l === '---').length;
-  assert.equal(separators, 2 + 4 + 2);
+test('reveal: the HTML is self-contained — no link tags, no remote src or href', () => {
+  const page = html();
+  assert.ok(!/<link\b/i.test(page), 'no stylesheet link');
+  assert.ok(!/\b(src|href)=["']https?:/i.test(page), 'no remote asset');
 });
 
-test('slidev: a title is added unless KONTEN opens with its own heading', () => {
-  const md = slidev();
-  assert.match(md, /## Lab\n\n\| a \| b \|/);
-  assert.ok(!md.includes('## Judul\n'), 'KONTEN already opens with a heading');
+test('reveal: inlined scripts are balanced, so no vendored string ends the page early', () => {
+  const page = html();
+  assert.equal(page.split('</script>').length - 1, 3, 'reveal.js, notes plugin and the init script');
+  assert.equal(page.split('</script').length - 1, 3, 'no bare closing tag inside the inlined JS');
 });
 
-test('slidev: output is deterministic', () => {
-  assert.equal(slidev(), slidev());
-  assert.ok(!/\d{4}-\d{2}-\d{2}T/.test(slidev()), 'no timestamps');
+test('reveal: the deck initialises reveal.js with the notes plugin', () => {
+  assert.match(html(), /Reveal\.initialize\(\{[^}]*plugins: \[RevealNotes\]/);
 });
 
-test('slidev: headmatter names the theme and the course title', () => {
-  const md = slidev();
-  assert.match(md, /^---\ntheme: .*theme-cakrawala\n/);
-  assert.match(md, /title: Business Intelligence Systems · Pengantar BI\n/);
+test('reveal: output is deterministic', () => {
+  assert.equal(html(), html());
+  assert.ok(!/\d{4}-\d{2}-\d{2}T/.test(html()), 'no timestamps');
+});
+
+test('print: the student PDF has slide and divider pages and no speaker notes', () => {
+  // 3 slides + 2 unit dividers = 5 pages.
+  const pages = (html) => html.match(/<section class="[^"]*print-page/g).length;
+  assert.equal(pages(studentPrint()), 5);
+  assert.ok(!studentPrint().includes('Welcome the class.'), 'no speaker notes reach the student copy');
+  assert.ok(!studentPrint().includes('Hold the screen.'));
+});
+
+test('print: the student copy uses KONTEN-MAHASISWA where it is written', () => {
+  assert.ok(studentPrint().includes('Thank you, student copy'));
+  assert.ok(!studentPrint().includes('>Thank you<'), 'instructor KONTEN is replaced for students');
+  assert.ok(html().includes('>Thank you<'), 'the instructor HTML keeps KONTEN');
+});
+
+// ── English slide text (ADR 0010) ─────────────────────────────────────────────
+
+test('english: an Indonesian function word on screen is found; code spans are ignored', () => {
+  assert.deepEqual(indonesianWords('Step 2a, Saya kerjakan: the table'), ['saya', 'kerjakan']);
+  assert.deepEqual(indonesianWords('All English with `dan` in code'), []);
+});
+
+const ENGLISH_SRC = (title, konten, notes = 'Catatan dalam bahasa Indonesia.') => `---
+course: Business Intelligence Systems
+session: 1
+slot-start: "18:15"
+slot-minutes: 105
+---
+
+### SLIDE 1 · ${title}
+**VISUAL** — x.
+**KONTEN**
+${konten}
+**NOTES** \`[min 000 · 18:15]\` ${notes}
+`;
+
+test('english: an Indonesian title or KONTEN fails with its slide number', () => {
+  const spec = parseSpec(ENGLISH_SRC('Pengantar dan Sesi', '- Pembuka yang tidak'));
+  const errors = englishSlideErrors(spec);
+  assert.equal(errors.length, 2, JSON.stringify(errors));
+  assert.ok(errors.every((e) => e.slide === 1));
+  assert.match(errors[1].message, /KONTEN is Indonesian .*ADR 0010/);
+});
+
+test('english: Indonesian speaker notes are allowed', () => {
+  const spec = parseSpec(ENGLISH_SRC('Opening', '- Warm welcome, one line.', 'Sambut kelas dan tunggu sebentar.'));
+  assert.deepEqual(englishSlideErrors(spec), []);
+});
+
+test('english: validate carries the English-only error, so check and build both refuse', () => {
+  const messages = validate(parseSpec(ENGLISH_SRC('Pengantar dan Sesi', '- Pembuka yang tidak')));
+  assert.ok(messages.some((e) => /title is Indonesian/.test(e.message)));
+});
+
+test('english: check refuses an Indonesian naskah from the command line', () => {
+  writeFileSync(join(dir, 'idn.md'), ENGLISH_SRC('Pengantar dan Sesi', '- Pembuka yang tidak'));
+  const { status, out } = run(['check', 'idn.md'], dir);
+  assert.equal(status, 1, out);
+  assert.match(out, /slide text is English/);
 });
 
 // ── status ───────────────────────────────────────────────────────
@@ -462,7 +594,7 @@ writeFileSync(join(courseDir, 'Sesi 02 - Naskah.md'), MINIMAL);
 // Sesi 03: approved, built — slides and materi both on disk.
 writeFileSync(join(courseDir, 'Sesi 03 - Warehousing.md'), '# Warehousing\n');
 writeFileSync(join(courseDir, 'Sesi 03 - Naskah.md'), approve(MINIMAL, '2026-09-04'));
-writeFileSync(join(courseDir, 'Sesi 03 - Slides.pdf'), '%PDF');
+writeFileSync(join(courseDir, 'Sesi 03 - Slides.html'), '<html></html>');
 writeFileSync(join(courseDir, 'Sesi 03 - Materi.md'), '# Materi\n');
 // Sesi 04: approved, then edited — stale.
 writeFileSync(join(courseDir, 'Sesi 04 - ETL.md'), '# ETL\n');
@@ -490,25 +622,17 @@ test('status reports whether Slides and Materi were built', () => {
 test('status finds Slides built under a course-prefixed filename too', () => {
   writeFileSync(join(courseDir, 'Sesi 05 - OLAP.md'), '# OLAP\n');
   writeFileSync(join(courseDir, 'Sesi 05 - Naskah.md'), approve(MINIMAL, '2026-09-04'));
-  writeFileSync(join(courseDir, 'Business Intelligence Systems - Sesi 05 - Slides.pdf'), '%PDF');
+  writeFileSync(join(courseDir, 'Business Intelligence Systems - Sesi 05 - Slides.html'), '<html></html>');
   const { out } = run(['status', courseDir], dir);
   const sesi05 = out.split('\n').find((line) => line.includes('Sesi 05'));
   assert.match(sesi05, /slides.*yes/i);
 });
 
-test('status counts a pptx-only sesi as having slides', () => {
-  writeFileSync(join(courseDir, 'Sesi 06 - Star.md'), '# Star\n');
-  writeFileSync(join(courseDir, 'Sesi 06 - Naskah.md'), approve(MINIMAL, '2026-09-04'));
-  writeFileSync(join(courseDir, 'Business Intelligence Systems - Sesi 06 - Slides.pptx'), 'PK');
-  const sesi06 = run(['status', courseDir], dir).out.split('\n').find((line) => line.includes('Sesi 06'));
-  assert.match(sesi06, /slides.*yes/i);
-});
-
-test('status does not count the retired Slides.html as the Deck', () => {
+test('status counts the Slides.html that build writes as the deck', () => {
   writeFileSync(join(courseDir, 'Sesi 07 - Snow.md'), '# Snow\n');
   writeFileSync(join(courseDir, 'Sesi 07 - Slides.html'), '<html></html>');
   const sesi07 = run(['status', courseDir], dir).out.split('\n').find((line) => line.includes('Sesi 07'));
-  assert.match(sesi07, /slides.*no/i);
+  assert.match(sesi07, /slides.*yes/i);
 });
 
 test('status names the lowest-numbered sesi with no approved naskah', () => {
@@ -596,7 +720,7 @@ test('a spec with no DUR keeps hand-authored stamp validation', () => {
 
 test('materi.md carries slide content but no notes or visual directives', () => {
   const md = renderMateri(MINIMAL);
-  assert.ok(md.includes('Judul'), 'slide titles survive');
+  assert.ok(md.includes('Title'), 'slide titles survive');
   assert.ok(md.includes('LEAD: Business Intelligence Systems'), 'konten survives');
   assert.ok(!md.includes('**NOTES**'), 'no NOTES field');
   assert.ok(!md.includes('Biarkan tampil'), 'no note text anywhere');

@@ -32,11 +32,12 @@ RISE Tugas text — are a different class of work; see the `cakrawala` skill's a
 
 Three different files get called "the deck". Only one is what "slides" or "pdf" means:
 `Sesi NN - Naskah.md` (source, hand-authored), `Sesi NN - Materi.md` (student handout, from
-`render`), and **`<course> - Sesi NN - Slides.md` + `.pdf` + `.pptx`** (the Slidev Deck, the only
-files `build` emits, ADR 0009). `build` refuses unless the naskah is approved with no open
-FLAG, so a Slides file existing means the naskah was released. A naskah edit after `build`
-stales the Deck; re-run `build`. How `build` drives Slidev (workspace, install, theme
-resolution): `references/slidev.md`. Distinguishing what belongs in a student zip vs. an
+`render`), and the **reveal.js Deck** that `build` emits (ADR 0010): **`<course> - Sesi NN - Slides.html`**,
+the instructor deck, self-contained and offline; and **`- Slides - Student.pdf`**, no notes, `KONTEN-MAHASISWA`
+where written. The naskah is the instructor's record, so there is no instructor PDF.
+`build` refuses unless the naskah is approved with no open FLAG, so a Slides file existing means
+the naskah was released. A naskah edit after `build` stales the Deck; re-run `build`. How `build`
+drives reveal.js (workspace, install, Chromium for the PDFs): `references/reveal.md`. Distinguishing what belongs in a student zip vs. an
 internal instructor file: `references/artifact-classification.md`.
 
 ## The flow: one fast path, four gates
@@ -60,8 +61,9 @@ logged as a decision.
    block.
 5. Humanise the prose (`references/humanize-naskah.md`), then `deck.mjs render`. Hand the user
    **both** files. Stop here: this is the review gate.
-6. Only after the user says to proceed: `deck.mjs approve`, then `deck.mjs build`. Publish the
-   **materi** only.
+6. Only after the user says to proceed: `deck.mjs approve`, then `deck.mjs build`. `build` asks the
+   deck language (en, id or bilingual; pass `--lang` outside a terminal). For id or bilingual, run
+   `deck.mjs translate` first and fill its file (ADR 0011). Publish the **materi** only.
 
 Authoring aids used in step 3, when the sesi needs them: `references/pedagogy-checklist.md`
 (review pass), `references/lab-example-pattern.md` (HOLD labs), `references/parser-gotchas.md`
@@ -131,6 +133,8 @@ Concrete, previously-hit pitfalls worth reading before repeating them, one topic
 
 ## Standing rules
 
+- Slide text is English. Titles, UNIT, KONTEN and KONTEN-MAHASISWA are checked, and `check` and `build`
+  refuse Indonesian there. Speaker notes stay in Indonesian. Translate at authoring (ADR 0010).
 - Generated `Slides.*` and `Materi.md` are gitignored; the naskah, sanitised artifacts, maps and
   the defect register are committed.
 - Never put a number on a slide that nobody has measured.
