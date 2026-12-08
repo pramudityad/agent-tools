@@ -224,6 +224,19 @@ export function validate(spec) {
     }
   }
 
+  // An unmeasured number is a placeholder that must stay open until someone measures it.
+  // Without a FLAG, nothing stops build from releasing the placeholder as if it were a figure.
+  for (const slide of slides) {
+    const text = [slide.visual, slide.konten, slide.kontenMahasiswa, slide.notes].join('\n');
+    if (/TODO UKUR/.test(text) && !slide.flag) {
+      errors.push({
+        line: slide.line,
+        slide: slide.n,
+        message: `slide ${slide.n} has TODO UKUR but no **FLAG** — add a FLAG naming the measurement; build refuses while it is open`,
+      });
+    }
+  }
+
   return errors;
 }
 
