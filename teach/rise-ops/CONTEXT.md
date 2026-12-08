@@ -1,7 +1,7 @@
 # rise-ops — context
 
 Facts an agent needs before running this tool. Course-level teaching vocabulary lives in
-`~/Documents/Obsidian Vault/02-Projects/Cakrawala/CONTEXT.md`; read that first. This file
+`~/Documents/damar-pustaka/02-Projects/Cakrawala/CONTEXT.md`; read that first. This file
 covers only what is specific to talking to the portal.
 
 ## Language

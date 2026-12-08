@@ -64,7 +64,7 @@ echo "Not installed for agents that aren't present. Re-run this script after ins
 
 if ! command -v node >/dev/null 2>&1; then
   echo
-  echo "! node was not found on PATH — learn.mjs needs it (see test-evidence ADR 0001)."
+  echo "! node was not found on PATH — learn.mjs needs it (the house zero-dependency rule, see CONTEXT-MAP.md)."
 fi
 
 echo

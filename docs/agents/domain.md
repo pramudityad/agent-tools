@@ -2,8 +2,9 @@
 
 How the engineering skills should consume this repo's domain documentation when exploring the codebase.
 
-This repo is **multi-context**: each top-level directory is an independent agent tool with its own
-vocabulary. Contexts are top-level tool directories, not `src/<context>/`.
+This repo is **multi-context**: tools are grouped into topic folders by domain (`teach/`,
+`learn/`, `engineer/`, `career/`), and each tool directory is an independent agent tool with its
+own vocabulary. Contexts are tool directories under a topic folder, not `src/<context>/`.
 
 ## Before exploring, read these
 

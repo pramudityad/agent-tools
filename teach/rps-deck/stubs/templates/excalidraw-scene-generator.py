@@ -13,8 +13,8 @@ import json
 import os
 import sys
 
-OUT = ("/Users/flp9damarpramuditya/Documents/Obsidian Vault/04-Extras/Excalidraw/"
-       "Sesi NN - <Judul>.excalidraw")
+OUT = os.path.expanduser("~/Documents/damar-pustaka/04-Extras/Excalidraw/"
+                          "Sesi NN - <Judul>.excalidraw")
 
 NAVY, TEAL, AMBER, RED, GREEN, MUTED = "#0f2a44", "#0e6e6e", "#b45309", "#b3392f", "#1f6b3b", "#5a6675"
 SOFT = {"teal": "#dcefed", "amber": "#fdf3e3", "red": "#fbeae9", "green": "#e6f2ea",

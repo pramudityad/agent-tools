@@ -56,7 +56,7 @@ A situation that starts outside the sesi flow and merges onto it.
   `references/sesi05-h7-susulan-tugas.md` for the canonical example.
 - **Batch publish** — "upload materi 1-5", "upload tugas 1-2": read what RISE already
   carries before uploading anything, so a re-run does not add a duplicate row. See
-  `references/batch-publish-recipe.md`.
+  `references/batch-publish-runbook.md`.
 - **UTS/UAS** — the graded artifact itself (brief, DoD, rubric, prodi naskah soal, Tugas
 text) is designed in **Part 2** of this same skill, below. Publishing what it produces to
 RISE goes through `rise-ops tugas publish` / `material`.
@@ -200,7 +200,7 @@ of this from scratch.
 
 - `references/prodi-uts-submission.md` — the prodi UTS submission: announcement mechanics,
   the prodi ↔ course ↔ slot map, and what each draft's internal-notes block carries.
-- `references/cakrawala-uts-publish-runbook.md` — the publish-day recipe after ACC prodi:
+- `references/cakrawala-uts-publish-runbook.md` — the publish-day runbook after ACC prodi:
   template rendering, RISE publish order, verification GETs.
 - `references/cakrawala-bi-uts-decision-poc.md` — worked example: BI's "Decision POC" UTS,
   the topic × team data slices, and the Sesi 01–07 → POC mapping.

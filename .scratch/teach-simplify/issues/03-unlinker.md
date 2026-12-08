@@ -12,3 +12,11 @@ unlink was hand-rolled `rm` against agent config dirs. CAD's removal needed it i
 - [x] Mirrors `link-skills.sh`'s agent list and move-aside spirit (symlinks only)
 - [x] Used for `teach/course-assessment-design`; claude + hermes links removed, absent
       targets reported as skipped
+
+## PR-review follow-up (2026-12-08)
+
+- `<hermes-category>` is now required, same as the linker — a default could silently look in
+  the wrong Hermes folder for a non-teaching tool.
+- Three tests added to root `test.mjs`: removes exactly the four links and never `stubs/`;
+  never deletes a real directory (checked with a planted SKILL.md); missing category fails
+  with the usage line. Suite 8/8.

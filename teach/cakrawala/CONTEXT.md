@@ -2,7 +2,7 @@
 
 A router, not a tool: it owns no CLI and no state. It tells an agent which sibling tool
 (`rps-deck`, `rise-ops`, `orch`) fits the situation for one sesi. Course-level teaching
-vocabulary lives in `~/Documents/Obsidian Vault/02-Projects/Cakrawala/CONTEXT.md`; read that
+vocabulary lives in `~/Documents/damar-pustaka/02-Projects/Cakrawala/CONTEXT.md`; read that
 first. This file covers only the routing words.
 
 ## Language

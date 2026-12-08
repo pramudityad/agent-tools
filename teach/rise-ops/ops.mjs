@@ -40,7 +40,7 @@ const GRADE_DIR = join(CONFIG_DIR, 'grades');
 const SUBMISSION_DIR = join(CONFIG_DIR, 'submissions');
 const CACHE_TTL_MS = 12 * 60 * 60 * 1000;
 
-const VAULT = join(homedir(), 'Documents', 'Obsidian Vault', '02-Projects', 'Cakrawala');
+const VAULT = join(homedir(), 'Documents', 'damar-pustaka', '02-Projects', 'Cakrawala');
 
 /** RPS governs assessment, so the at-risk gate is 75%. The Kontrak Kuliah says 80% and is
  *  what students signed — a student between the two reads as clear here but is failing
