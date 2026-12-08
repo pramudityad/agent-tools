@@ -1,0 +1,12 @@
+Installing learn pointers from /Users/damararbapramudtya/Code/personal/agent-tools/teach/learn
+✓ frontmatter valid
+✓ shared hub (learn) → /Users/damararbapramudtya/Code/personal/agent-tools/.scratch/verify-evidence/20261208-104840-48515/home/.agents/skills/learn
+• claude code (learn) not present — skipped
+• pi (learn) not present — skipped
+• hermes (learn) not present — skipped
+
+Not installed for agents that aren't present. Re-run this script after installing one.
+
+After installing, initialize a vault once:
+  node /Users/damararbapramudtya/Code/personal/agent-tools/teach/learn/learn.mjs init --vault "<path-to-obsidian-vault>"
+Learner data lives in <vault>/.learn/ and syncs with the vault's git remote.

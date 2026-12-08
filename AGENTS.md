@@ -1,7 +1,9 @@
 # ~/.agent-tools
 
-A collection of independent, zero-dependency agent tools. Each top-level directory is its own tool
-with its own glossary and contract.
+A collection of independent, zero-dependency agent tools, grouped into topic folders by domain
+(`teach/`, `learn/`, `engineer/`, `career/`), with `orch/` and shared scripts at the root as system layer.
+Each tool directory is its own tool with its own glossary and contract. `lab/` holds experiments
+in progress; `archive/` holds retired tools kept for reference.
 
 Start at [`CONTEXT-MAP.md`](CONTEXT-MAP.md).
 
@@ -20,4 +22,5 @@ The five canonical roles, used verbatim: `needs-triage`, `needs-info`, `ready-fo
 ### Domain docs
 
 Multi-context — a root `CONTEXT-MAP.md` pointing at one `CONTEXT.md` per tool, with ADRs held
-per-tool in `<tool>/docs/adr/`. See `docs/agents/domain.md`.
+per-tool in `<tool>/docs/adr/`. Tools are grouped into topic folders; see `CONTEXT-MAP.md` for
+the grouping and lifecycle contract. See `docs/agents/domain.md`.

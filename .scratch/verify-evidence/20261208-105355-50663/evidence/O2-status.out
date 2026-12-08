@@ -1,0 +1,7 @@
+orch status — 0 open run(s), 0 scheduled job(s)
+
+OPEN RUNS — from the audit log; a run closes when its Verify passes
+  ✓ none open
+
+SCHEDULED JOBS — from hermes cron
+  ✓ none scheduled

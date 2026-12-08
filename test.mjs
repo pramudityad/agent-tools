@@ -20,7 +20,9 @@ import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = fileURLToPath(new URL('.', import.meta.url));
 const LINKER = join(REPO_ROOT, 'link-skills.sh');
+const UNLINKER = join(REPO_ROOT, 'unlink-skills.sh');
 const STUBS = join(REPO_ROOT, 'orch', 'stubs');
+const LEARN_STUBS = join(REPO_ROOT, 'learn', 'learn', 'stubs');
 
 let passed = 0;
 const failed = [];
@@ -51,6 +53,13 @@ function run(home, args) {
   });
 }
 
+function runUnlink(home, args) {
+  return spawnSync('bash', [UNLINKER, ...args], {
+    env: { ...process.env, HOME: home },
+    encoding: 'utf8',
+  });
+}
+
 // ── every link lands where the ADR says ────────────────────────────────────────
 
 test('links the shared hub and every present agent straight to <tool>/stubs', () => {
@@ -66,6 +75,24 @@ test('links the shared hub and every present agent straight to <tool>/stubs', ()
   ];
   for (const target of targets) {
     assert.equal(readlinkSync(target), STUBS, `${target} should link straight to ${STUBS}`);
+  }
+});
+
+// ── topic-prefixed tool arg ────────────────────────────────────────────────────
+
+test('a topic-prefixed tool arg links under its bare name (learn/learn → learn)', () => {
+  const home = fakeHome();
+  const result = run(home, ['learn/learn', 'teaching']);
+  assert.equal(result.status, 0, result.stderr);
+
+  const targets = [
+    join(home, '.agents', 'skills', 'learn'),
+    join(home, '.claude', 'skills', 'learn'),
+    join(home, '.pi', 'agent', 'skills', 'learn'),
+    join(home, '.hermes', 'skills', 'teaching', 'learn'),
+  ];
+  for (const target of targets) {
+    assert.equal(readlinkSync(target), LEARN_STUBS, `${target} should link to ${LEARN_STUBS}`);
   }
 });
 
@@ -110,6 +137,46 @@ test('a pre-existing real directory at a target is moved aside with a timestampe
   assert.equal(backups.length, 1, `expected one backup dir, found: ${siblings.join(', ')}`);
   const backedUp = join(home, '.claude', 'skills', backups[0], 'SKILL.md');
   assert.equal(existsSync(backedUp), true, 'old content must survive under the backup, not be deleted');
+});
+
+// ── unlinker: the linker's inverse ─────────────────────────────────────────────
+
+test('unlink removes exactly the links the linker made and never touches stubs/', () => {
+  const home = fakeHome();
+  run(home, ['orch', 'ops']);
+
+  const result = runUnlink(home, ['orch', 'ops']);
+  assert.equal(result.status, 0, result.stderr);
+
+  const targets = [
+    join(home, '.agents', 'skills', 'orch'),
+    join(home, '.claude', 'skills', 'orch'),
+    join(home, '.pi', 'agent', 'skills', 'orch'),
+    join(home, '.hermes', 'skills', 'ops', 'orch'),
+  ];
+  for (const target of targets) {
+    assert.equal(existsSync(target), false, `${target} should be gone`);
+  }
+  assert.equal(existsSync(STUBS), true, 'the repo stubs/ dir itself must survive');
+});
+
+test('unlink never deletes a real directory and exits 0 when nothing is linked', () => {
+  const home = fakeHome();
+  const real = join(home, '.claude', 'skills', 'orch');
+  mkdirSync(real, { recursive: true });
+  writeFileSync(join(real, 'SKILL.md'), 'a copied skill, not a symlink');
+
+  const result = runUnlink(home, ['orch', 'ops']);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /not a symlink/);
+  assert.equal(existsSync(join(real, 'SKILL.md')), true, 'a real dir must be left alone');
+});
+
+test('unlink requires the hermes category like the linker does', () => {
+  const home = fakeHome();
+  const result = runUnlink(home, ['orch']);
+  assert.notEqual(result.status, 0, 'missing category must fail with the usage line');
+  assert.match(result.stderr, /usage: unlink-skills\.sh <tool> <hermes-category>/);
 });
 
 // ── summary ───────────────────────────────────────────────────────────────────

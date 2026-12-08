@@ -52,6 +52,6 @@ copying `SKILL.md` per agent, matching `orch/install.sh`. Ran `bash rps-deck/ins
 real: Claude's, pi's and Hermes's pre-existing copy-installed `rps-deck` directories were each
 moved aside to a `.bak-20260929T022456Z` suffix (nothing deleted) and replaced with a symlink
 to `rps-deck/stubs`; `~/.agents/skills/rps-deck` was created the same way. All four now
-`readlink` to `~/.agent-tools/rps-deck/stubs`, and
+`readlink` to `~/.agent-tools/teach/rps-deck/stubs`, and
 `~/.claude/skills/rps-deck/scripts/probe-visual-deck.py` resolves through the chain to the
 real file.

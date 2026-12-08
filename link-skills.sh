@@ -10,6 +10,11 @@
 #
 # Usage: link-skills.sh <tool> <hermes-category>
 #
+# <tool> is the tool's path from the repo root — a bare name ("orch", tools that live at the
+# root as system layer) or topic-prefixed ("learn/learn", tools grouped under a topic folder).
+# The skill is always linked under the tool's bare name (basename), so agents see the same
+# skill name no matter which topic folder the tool sits in.
+#
 # Idempotent — re-running leaves a correct link alone. A pre-existing REAL directory at a
 # target (e.g. an old copy-installed skill) is moved aside with a timestamped suffix, never
 # deleted, so a human can look at what was there before it's gone for good. An agent whose
@@ -19,6 +24,7 @@ set -euo pipefail
 TOOL="${1:?usage: link-skills.sh <tool> <hermes-category>}"
 HERMES_CATEGORY="${2:?usage: link-skills.sh <tool> <hermes-category>}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+NAME="$(basename "$TOOL")"
 STUBS="$ROOT/$TOOL/stubs"
 
 [ -d "$STUBS" ] || { echo "✗ $TOOL/stubs not found at $STUBS" >&2; exit 1; }
@@ -46,11 +52,11 @@ link_to_stubs() {
 link_agent() {
   local guard="$1" dest_dir="$2" label="$3"
   [ -d "$guard" ] || { echo "• $label not present — skipped"; return; }
-  link_to_stubs "$dest_dir/$TOOL" "$label"
+  link_to_stubs "$dest_dir/$NAME" "$label"
 }
 
 mkdir -p "$HOME/.agents/skills"
-link_to_stubs "$HOME/.agents/skills/$TOOL"                        "shared hub ($TOOL)"
-link_agent    "$HOME/.claude" "$HOME/.claude/skills"               "claude code ($TOOL)"
-link_agent    "$HOME/.pi"     "$HOME/.pi/agent/skills"             "pi ($TOOL)"
-link_agent    "$HOME/.hermes" "$HOME/.hermes/skills/$HERMES_CATEGORY" "hermes ($TOOL)"
+link_to_stubs "$HOME/.agents/skills/$NAME"                        "shared hub ($NAME)"
+link_agent    "$HOME/.claude" "$HOME/.claude/skills"               "claude code ($NAME)"
+link_agent    "$HOME/.pi"     "$HOME/.pi/agent/skills"             "pi ($NAME)"
+link_agent    "$HOME/.hermes" "$HOME/.hermes/skills/$HERMES_CATEGORY" "hermes ($NAME)"

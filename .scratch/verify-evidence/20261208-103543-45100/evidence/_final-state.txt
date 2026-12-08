@@ -1,0 +1,6 @@
+home/.config/learn/vault
+home/vault/.learn/declines.jsonl
+home/vault/.learn/observations.jsonl
+home/vault/.learn/policy.json
+home/vault/.learn/registry.jsonl
+home/vault/.learn/sessions/ses_mxe5coy2ueddp2.json

@@ -1,0 +1,12 @@
+== .agents/skills ==
+total 0
+drwxr-xr-x 3 damararbapramudtya staff 96 Dec  8 10:48 .
+drwxr-xr-x 3 damararbapramudtya staff 96 Dec  8 10:48 ..
+lrwxr-xr-x 1 damararbapramudtya staff 69 Dec  8 10:48 learn -> /Users/damararbapramudtya/Code/personal/agent-tools/teach/learn/stubs
+== .claude/skills ==
+(absent)
+== .pi/agent/skills ==
+(absent)
+== .hermes/skills/teaching ==
+(absent)
+readlink .claude/skills/learn: 

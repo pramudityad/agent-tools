@@ -1,0 +1,6 @@
+home/.config/learn/vault
+home/vault/.learn/declines.jsonl
+home/vault/.learn/observations.jsonl
+home/vault/.learn/policy.json
+home/vault/.learn/registry.jsonl
+work/docs/design/2026-01-01-cache-layer.md

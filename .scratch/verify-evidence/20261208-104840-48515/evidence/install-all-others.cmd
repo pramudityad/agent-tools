@@ -1,0 +1,1 @@
+sh -c for\ t\ in\ teach/cakrawala\ teach/course-assessment-design\ teach/rise-ops\ teach/rps-deck\ engineer/sin-think\ engineer/test-evidence\ career/linkedin-jobs\ orch\;\ do\ bash\ \"\$REPO/\$t/install.sh\"\ \>/dev/null\ 2\>\&1\ \|\|\ echo\ \"FAIL\ \$t\ exit=\$\?\"\;\ done\;\ ls\ \"\$HOME/.agents/skills/\" 

@@ -1,0 +1,32 @@
+{
+  "ok": false,
+  "failures": [
+    "section is placeholder-only: Problem",
+    "section is placeholder-only: Shapes",
+    "section is placeholder-only: Graph",
+    "section is placeholder-only: Cardinality",
+    "section is placeholder-only: Breaks",
+    "section is placeholder-only: Needs",
+    "section is placeholder-only: Boundaries",
+    "section is placeholder-only: Pipe",
+    "section is placeholder-only: Lifecycle",
+    "section is placeholder-only: Layer Scoping",
+    "section is placeholder-only: Verification",
+    "Graph has no edges (-> or →)",
+    "node 'Example' not covered in Cardinality",
+    "node 'Example' not covered in Breaks",
+    "node 'Example' not covered in Needs",
+    "node 'validate' not covered in Cardinality",
+    "node 'validate' not covered in Breaks",
+    "node 'validate' not covered in Needs",
+    "node 'charge' not covered in Cardinality",
+    "node 'charge' not covered in Breaks",
+    "node 'charge' not covered in Needs",
+    "node 'receipt' not covered in Cardinality",
+    "node 'receipt' not covered in Breaks",
+    "node 'receipt' not covered in Needs",
+    "node 'This' not covered in Cardinality",
+    "node 'This' not covered in Breaks",
+    "node 'This' not covered in Needs"
+  ]
+}

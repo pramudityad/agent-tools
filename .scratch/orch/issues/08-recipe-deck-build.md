@@ -34,7 +34,7 @@ repo was added, committed or deleted.
 
 `deck-build` takes four positional args: `{1}` the naskah, `{2}` the source artifact, `{3}` its
 `sanitise` map, `{4}` the sanitised destination. Every step is a call to the real `rps-deck` CLI
-(`node /Users/flp9damarpramuditya/.agent-tools/rps-deck/deck.mjs …`) — no subcommand is
+(`node /Users/flp9damarpramuditya/.agent-tools/teach/rps-deck/deck.mjs …`) — no subcommand is
 reimplemented or wrapped:
 
 | step | command | stage |

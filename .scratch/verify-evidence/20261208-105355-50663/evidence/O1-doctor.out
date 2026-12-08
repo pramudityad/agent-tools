@@ -1,0 +1,14 @@
+orch doctor — 5 layer(s), 0 scheduled job(s)
+
+layers — harnesses orch dispatches to
+  ✓ claude
+  ✓ hermes
+  ✓ orca
+  ✓ command-code
+  ✓ pi
+
+scheduled jobs — envelopes found in the scheduler
+  ✓ no envelope findings
+
+0 finding(s) — 0 layer, 0 recipe
+✓ no findings
