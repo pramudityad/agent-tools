@@ -110,6 +110,16 @@ test('a correct spec validates clean', () => {
   assert.equal(errorsFor(MINIMAL), '');
 });
 
+test('TODO UKUR without a FLAG on the same slide is an error naming the slide', () => {
+  const src = MINIMAL.replace('LEAD: Business Intelligence Systems', 'LEAD: rata-rata TODO UKUR detik');
+  assert.match(errorsFor(src), /slide 1 has TODO UKUR but no \*\*FLAG\*\*/);
+});
+
+test('TODO UKUR with a FLAG on the same slide validates clean', () => {
+  const src = MINIMAL.replace('LEAD: Business Intelligence Systems', 'LEAD: rata-rata TODO UKUR detik\n**FLAG** ukur waktu muat');
+  assert.equal(errorsFor(src), '');
+});
+
 test('offsets running backwards are an error', () => {
   // slide 1 at min 020, slide 2 still at min 008 — the deck moves back in time.
   const backwards = MINIMAL.replace('[min 000 · 18:15]', '[min 020 · 18:35]');
