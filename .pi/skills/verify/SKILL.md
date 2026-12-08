@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Drive the agent-tools CLIs (learn, sin-think, orch, linkedin-jobs, rps-deck; rise-ops and test-evidence by exception) the way an operator does, in a scratch HOME, and capture stdout/stderr/exit-code evidence. Use to prove a change to any tool's .mjs works end to end, beyond its test.mjs.
+description: Drive the agent-tools CLIs (sin-think, linkedin-jobs, rps-deck; rise-ops and test-evidence by exception) the way an operator does, in a scratch HOME, and capture stdout/stderr/exit-code evidence. Use to prove a change to any tool's .mjs works end to end, beyond its test.mjs.
 ---
 
 # verify — agent-tools
@@ -20,14 +20,13 @@ Nothing to start. Create one run per verification:
 RUN=$(.pi/skills/verify/run.sh start)   # .scratch/verify-evidence/<ts>-<pid>/{home,work,evidence}
 ```
 
-`$RUN/home` is the tool's `HOME`. Every tool resolves state via `os.homedir()` (orch:
-`~/.config/orch`, `~/.hermes/cron/jobs.json`; learn: `~/.config/learn`; rise-ops:
+`$RUN/home` is the tool's `HOME`. Every tool resolves state via `os.homedir()` (rise-ops:
 `~/.config/cakrawala` and the Obsidian vault). A scratch HOME starts empty, so this is the
 "empty data dir" state. Ready means `run.sh doctor` exits 0.
 
 Isolation: runs never share state, so any number can run side by side. **Never drive a tool
-without `run.sh drive`**: a bare `node orch/orch.mjs …` reads and writes the operator's real
-home.
+without `run.sh drive`**: a bare `node teach/rise-ops/ops.mjs …` reads and writes the operator's
+real home.
 
 ## Doctor
 
@@ -45,14 +44,14 @@ repo root. Run it first and whenever output looks wrong.
 ```
 
 `drive` runs in `$RUN/work` (cwd) with `HOME=$RUN/home` and `$REPO` set to the repo root, and
-unsets `XDG_CONFIG_HOME` and `LEARN_HOME`. Use `"$REPO/…"` in single quotes or escaped so it
-expands inside the run, e.g. `-- sh -c 'node "$REPO/learn/learn/learn.mjs" init --vault "$HOME/vault"'`.
+unsets `XDG_CONFIG_HOME`. Use `"$REPO/…"` in single quotes or escaped so it
+expands inside the run, e.g. `-- sh -c 'node "$REPO/engineer/sin-think/sin-think.mjs" new "Cache layer" --date 2026-01-01'`.
 It records `<name>.cmd/.out/.err/.exit`. Step names must be unique within a run.
 
 Per-tool journeys live in [`features/`](features/README.md). Each feature file lists its real
 commands and the end state that proves it.
 
-Offline and safe: learn, sin-think, orch (`doctor`, `status`), rps-deck (on files you create in
+Offline and safe: sin-think, rps-deck (on files you create in
 `$RUN/work`). Network, read-only: linkedin-jobs (anonymous GET to LinkedIn). **Do not drive
 rise-ops or test-evidence `run --post`** without the operator's say-so. They act on the live
 RISE portal and ClickUp under real credentials, and a scratch HOME has no cookie anyway.

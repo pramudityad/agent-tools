@@ -11,8 +11,8 @@
 #
 # Usage: unlink-skills.sh <tool> [<hermes-category>]
 #
-# <tool> is the tool's path from the repo root — bare ("orch") or topic-prefixed
-# ("learn/learn"); the skill is always unlinked under the tool's bare name.
+# <tool> is the tool's path from the repo root — bare (a tool at the root) or topic-prefixed
+# ("teach/rps-deck"); the skill is always unlinked under the tool's bare name.
 # <hermes-category> is required, same as link-skills.sh — a default here could silently
 # look in the wrong Hermes folder for a non-teaching tool.
 set -euo pipefail

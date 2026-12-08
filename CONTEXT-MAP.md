@@ -18,19 +18,12 @@ vault's `Logs/` / `docs/` layer), and lifecycle made visible by folder.
 
 Everything here serves one job: the owner as a part-time lecturer running Cakrawala
 sesi — building material, authoring and grading tugas, and recording the sesi in RISE.
-Teaching *the owner* (the tutoring toolkit) lives in its own topic below.
 
 | Context | What it does | Docs |
 | :--- | :--- | :--- |
-| [`teach/cakrawala/`](teach/cakrawala/CONTEXT.md) | Routes one Cakrawala sesi to the right sibling tool — `rps-deck`, `rise-ops`, `orch` — and owns the graded-artifact design (UTS/UAS briefs, DoD, rubrics, the prodi naskah soal, RISE Tugas text), folded into the router skill from `course-assessment-design`. Skill only: no CLI, no state, a deliberate exception to the house shape | `CONTEXT.md` |
+| [`teach/cakrawala/`](teach/cakrawala/CONTEXT.md) | Routes one Cakrawala sesi to the right sibling tool — `rps-deck`, `rise-ops` — and owns the graded-artifact design (UTS/UAS briefs, DoD, rubrics, the prodi naskah soal, RISE Tugas text), folded into the router skill from `course-assessment-design`. Skill only: no CLI, no state, a deliberate exception to the house shape | `CONTEXT.md` |
 | [`teach/rps-deck/`](teach/rps-deck/CONTEXT.md) | Builds instructor and student session decks from a spec the lecturer has reviewed | `CONTEXT.md`, `FORMAT.md`, `SANITISE.md` |
 | [`teach/rise-ops/`](teach/rise-ops/CONTEXT.md) | Running and recording a Cakrawala sesi in the RISE portal: attendance, berita acara, session open/close. Never touches SIAKAD | `CONTEXT.md`, `CONTRACT.md`, `docs/adr/` |
-
-### `learn/` — self-learning
-
-| Context | What it does | Docs |
-| :--- | :--- | :--- |
-| [`learn/learn/`](learn/learn/CONTEXT.md) | Teaching one person a hierarchically-structured subject, keeping honest records of what they have actually demonstrated. The owner as *learner*, not lecturer — hence its own topic | `CONTEXT.md` |
 
 ### `engineer/` — software craft
 
@@ -47,12 +40,9 @@ Teaching *the owner* (the tutoring toolkit) lives in its own topic below.
 
 ### Root — system layer
 
-| Context | What it does | Docs |
-| :--- | :--- | :--- |
-| [`orch/`](orch/CONTEXT.md) | Runs a named, linear recipe over the other tools in this repo, refusing to run one with no declared check; appends every step to an audit log; schedules a recipe through `hermes cron` and audits existing jobs for the envelope defect; answers what is in flight and what it costs in one command | `CONTEXT.md`, `CONTRACT.md`, `docs/adr/` |
-
-`orch` sits at the root because it is plumbing, not a domain — it dispatches to every topic the
-way `link-skills.sh` and the root test suite do.
+No contexts live at the root. The root holds only the system plumbing: the shared
+[`link-skills.sh`](link-skills.sh) and its inverse [`unlink-skills.sh`](unlink-skills.sh), the
+root [`test.mjs`](test.mjs) that pins their behavior, and [`docs/`](docs/).
 
 ## Lifecycle folders
 
@@ -64,9 +54,10 @@ A tool lives in exactly one of these states, and the folder says which:
   it earns a place, and its tickets live in `.scratch/` like everything else.
 - **`archive/`** — retired but kept for reference. Not installed, not listed as a context above;
   its `CONTEXT.md` gains a banner line saying it is archived. Nothing new builds against it.
+  Currently holding the learn tutoring toolkit and the orch recipe runner; each tool's
+  `CONTEXT.md` banner says why it was retired and how to revive it.
 
-Both start empty by design; empty directories do not survive git, so their READMEs carry the
-contract above.
+An empty lifecycle folder does not survive git, so each README carries the contract above.
 
 ## Cross-context notes
 
@@ -74,10 +65,6 @@ contract above.
   and records. A naskah must be `approved` in `rps-deck` before `rise-ops material` will publish it.
 - **Course-level teaching vocabulary is not in this repo.** It lives at
   `~/Documents/damar-pustaka/02-Projects/Cakrawala/CONTEXT.md`. Read it before either teaching tool.
-- **`orch` dispatches to every other context in this repo.** It calls `rise-ops`, `rps-deck`,
-  and `graphify` as steps in a recipe rather than reimplementing any of them — read the
-  context it is dispatching to as well as `orch/CONTEXT.md`. (`graphify` is vault-side, not a
-  repo tool; see `.scratch/repo-restructure/issues/07-vault-side-recipes.md` for its stale paths.)
 - **`cakrawala` owns the graded-artifact design.** What was the `course-assessment-design`
   context (UTS/UAS briefs, DoD, rubrics, the prodi naskah soal, RISE Tugas text) is folded
   into the router's own skill as its Part 2 — one entry point in the agent picker; the
@@ -90,7 +77,7 @@ Every active tool in this repo follows the same shape:
 - `<topic>/<tool>/<tool>.mjs` — zero-dependency single file. No `node_modules`, no build step.
 - `test.mjs` — run by `install.sh`, which **refuses to install if the tests fail**.
 - `install.sh` — idempotent; symlinks the CLI into `~/.local/bin`, calls the shared
-  [`link-skills.sh`](link-skills.sh) with its **topic-prefixed path** (e.g. `learn/learn`) — the
+  [`link-skills.sh`](link-skills.sh) with its **topic-prefixed path** (e.g. `teach/rps-deck`) — the
   skill is always linked under the tool's bare name — into `~/.agents/skills/<tool>` and into
   each agent that is actually present (`~/.claude`, `~/.pi`, `~/.hermes`) — see
   [`docs/adr/0001`](docs/adr/0001-skills-reach-agents-by-symlink.md) — and marker-guards an

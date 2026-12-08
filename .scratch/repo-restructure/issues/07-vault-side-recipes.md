@@ -1,6 +1,6 @@
 # 07 — Vault-side orch recipes point at the deleted vault
 
-Status: ready-for-human
+Status: wontfix
 Created: 2026-12-08
 
 `orch/recipes/graphify-update.json` and `orch/recipes/combo-benchmark.json` reference
@@ -16,3 +16,9 @@ Not fixed during repo-restructure because the right target state is unknown:
 
 `deck-build.json` was fixed in ticket 04 — its paths are repo-relative and now point at
 `teach/rps-deck/deck.mjs` on this machine; the work machine needs its own retarget on next use.
+
+## Comments
+
+**2026-12-08** — Moot. The orch tool was archived the same day (moved to `archive/orch/`), so
+its graphify and combo-benchmark recipes are retired with it and there is nothing left to
+retarget. If orch is ever revived, this ticket's question comes back with it — reopen then.

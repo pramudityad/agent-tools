@@ -11,14 +11,17 @@ only intended references, (2) root test.mjs passes, (3) learn and orch skills no
 3. [x] Name the target shape. skip: same reason — archive/orch/ and archive/learn/learn/,
    off the map, unlinked, no callers.
 4. [x] Subtract before you add. Machine-side removals first: skill symlinks, ~/.local/bin/orch,
-   the appended stub blocks in ~/.claude/AGENTS.md and ~/.hermes/AGENTS.md.
-5. [ ] Move in small behavior-preserving steps. git mv both tools into archive/, banner their
+   the appended stub blocks in ~/.claude/AGENTS.md and ~/.hermes/AGENTS.md — including a
+   stale pre-restructure `teach/learn/` block the marker guard never caught.
+5. [x] Move in small behavior-preserving steps. git mv both tools into archive/, banner their
    CONTEXT.md, guard their install.sh from running inside archive/, swap the root test.mjs
-   fixtures off the archived tools.
-6. [ ] Prove behavior is unchanged on the real artifact: node test.mjs green after the move;
-   unlink script run on the real HOME; gate rg run at the end.
-7. [ ] Confirm the change is worth keeping: reader load drops — one fewer topic, one fewer
+   fixtures off the archived tools. Committed as e67169d.
+6. [x] Prove behavior is unchanged on the real artifact: node test.mjs 8/8 after the move;
+   unlink script run on the real HOME; both install.sh guards verified to exit 1 from
+   archive/; gate rg run at the end (plain search: only archive/ hits; --hidden: .scratch
+   history only).
+7. [x] Confirm the change is worth keeping: reader load drops — one fewer topic, one fewer
    root context, live callers point only at live tools.
-8. [ ] Rebase into small ordered commits: A = the archival move (tests green), B = caller and
-   doc retargeting. Run Opening a PR — skip: no upstream branch configured for this worktree;
-   report commits and let the owner push/PR, or push if a remote is confirmed reachable.
+8. [x] Rebase into small ordered commits: A = e67169d (the archival move), B = caller and doc
+   retargeting. skip: the Opening a PR playbook as a separate step — push the task branch;
+   opening the PR is the owner's call from there.
