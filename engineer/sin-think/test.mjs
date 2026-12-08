@@ -1,4 +1,4 @@
-// Hermetic test suite: node ~/.agent-tools/sin-think/test.mjs
+// Hermetic test suite: node ~/.agent-tools/engineer/sin-think/test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';

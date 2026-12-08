@@ -5,10 +5,10 @@ description: Turn QA-supplied test cases into reproducible, attachable API test 
 
 # Test Evidence
 
-An agent-agnostic toolkit living at `~/.agent-tools/test-evidence/`. Everything below is in
+An agent-agnostic toolkit living at `~/.agent-tools/engineer/test-evidence/`. Everything below is in
 that directory — read the files, do not guess at their contents.
 
-**Always read `~/.agent-tools/test-evidence/CONTEXT.md` first.** It is the glossary, and its
+**Always read `~/.agent-tools/engineer/test-evidence/CONTEXT.md` first.** It is the glossary, and its
 terms are load-bearing: `Test Case`, `Check`, `Stub`, `Verdict`, `Outcome`, `Spec`, `Run`,
 `Evidence Card`, `Evidence Set`. Most importantly, "mock" is **not** the word for an HTTP
 stub in these repos — it means a mockgen-generated Go interface double.
@@ -17,16 +17,16 @@ Then pick the phase:
 
 | Task | Read |
 |---|---|
-| QA gave you test cases; work out what can run locally vs STG | `~/.agent-tools/test-evidence/TRIAGE.md` |
-| A Spec exists; boot the service, execute it, produce evidence | `~/.agent-tools/test-evidence/CAPTURE.md` |
+| QA gave you test cases; work out what can run locally vs STG | `~/.agent-tools/engineer/test-evidence/TRIAGE.md` |
+| A Spec exists; boot the service, execute it, produce evidence | `~/.agent-tools/engineer/test-evidence/CAPTURE.md` |
 
 Triage is judgement and produces `<TICKET>-triage.md` plus one Spec per environment. It
 never runs anything. Capture executes a Spec via `evidence.mjs` and produces an Evidence Set.
 
 ```bash
-node ~/.agent-tools/test-evidence/evidence.mjs            # usage
-node ~/.agent-tools/test-evidence/evidence.mjs init       # configure a repo (once)
-node ~/.agent-tools/test-evidence/evidence.mjs run <spec> # execute + render
+node ~/.agent-tools/engineer/test-evidence/evidence.mjs            # usage
+node ~/.agent-tools/engineer/test-evidence/evidence.mjs init       # configure a repo (once)
+node ~/.agent-tools/engineer/test-evidence/evidence.mjs run <spec> # execute + render
 ```
 
 Two rules that are easy to get wrong:

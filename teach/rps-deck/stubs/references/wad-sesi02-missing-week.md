@@ -13,11 +13,11 @@ RPS Sesi 2 mandates: setup Node/Vite + Python venv, Git branch–commit–PR, pr
 
 ## Build sequence
 ```sh
-node ~/.agent-tools/rps-deck/deck.mjs check "Sesi 02 - Naskah.md"
-node ~/.agent-tools/rps-deck/deck.mjs restamp "Sesi 02 - Naskah.md"
-node ~/.agent-tools/rps-deck/deck.mjs build "Sesi 02 - Naskah.md"
-node ~/.agent-tools/rps-deck/deck.mjs approve "Sesi 02 - Naskah.md"
-node ~/.agent-tools/rps-deck/deck.mjs build --final "Sesi 02 - Naskah.md"
+node ~/.agent-tools/teach/rps-deck/deck.mjs check "Sesi 02 - Naskah.md"
+node ~/.agent-tools/teach/rps-deck/deck.mjs restamp "Sesi 02 - Naskah.md"
+node ~/.agent-tools/teach/rps-deck/deck.mjs build "Sesi 02 - Naskah.md"
+node ~/.agent-tools/teach/rps-deck/deck.mjs approve "Sesi 02 - Naskah.md"
+node ~/.agent-tools/teach/rps-deck/deck.mjs build --final "Sesi 02 - Naskah.md"
 ```
 Output: `sesi02-deck-pengampu.html` (29K) + `sesi02-deck-mahasiswa.html` (23K), approved 2026-09-05, no FLAGs.
 

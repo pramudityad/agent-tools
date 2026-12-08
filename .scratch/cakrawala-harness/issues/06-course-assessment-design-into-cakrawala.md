@@ -18,7 +18,7 @@ invocation). `cakrawala/stubs/` already holds the router skill, so a second skil
 live there under the same tool name without either renaming the router's own skill or
 teaching the script to link more than one `stubs/` per tool — both of which meant touching
 `link-skills.sh`, which the ticket says to leave alone. So `course-assessment-design` is its
-own top-level tool directory (`~/.agent-tools/course-assessment-design/`), with its own
+own top-level tool directory (`~/.agent-tools/teach/course-assessment-design/`), with its own
 `install.sh` calling `link-skills.sh course-assessment-design teaching` — same pattern as
 `cakrawala/install.sh`. The pairing is documented, not structural: a "Cross-reference"
 section in `cakrawala/CONTEXT.md`, a sibling-context note in `CONTEXT-MAP.md`'s
@@ -40,5 +40,5 @@ Lecturer review: the merge was authored and staged as a single, `git diff`-revie
 `~/.hermes/skills/teaching/course-assessment-design` aside to
 `course-assessment-design.bak-20260929T022425Z` (not deleted) and replaced it, plus
 `~/.agents/skills/`, `~/.claude/skills/`, `~/.pi/agent/skills/`, with symlinks to
-`~/.agent-tools/course-assessment-design/stubs`. `readlink` on all four confirmed the same
+`~/.agent-tools/teach/course-assessment-design/stubs`. `readlink` on all four confirmed the same
 target; re-running `install.sh` reported all four already-linked, unchanged.

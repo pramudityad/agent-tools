@@ -6,11 +6,11 @@ on failure) next to it.
 
 ## Workspace
 
-`~/.agent-tools/rps-deck/slidev/` is a pinned npm workspace (`@slidev/cli` 53.0.0,
+`~/.agent-tools/teach/rps-deck/slidev/` is a pinned npm workspace (`@slidev/cli` 53.0.0,
 `playwright-chromium`) holding the `theme-cakrawala` theme. `deck.mjs` has no npm dependency;
 it spawns `slidev/node_modules/.bin/slidev`. Install once:
 
-    cd ~/.agent-tools/rps-deck/slidev && npm install && npx playwright-chromium install chromium
+    cd ~/.agent-tools/teach/rps-deck/slidev && npm install && npx playwright-chromium install chromium
 
 Missing workspace or Chromium: `build` exits non-zero and prints that command. Override the
 location with `RPS_DECK_SLIDEV_DIR` (the tests use a stub workspace this way).

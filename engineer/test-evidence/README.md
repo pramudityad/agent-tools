@@ -25,8 +25,8 @@ and Hermes — only for agents present on the machine. Re-run after installing a
 ## Use
 
 ```bash
-node ~/.agent-tools/test-evidence/evidence.mjs init        # once per repo
-node ~/.agent-tools/test-evidence/evidence.mjs run docs/evidence/DP-8413.local.json
+node ~/.agent-tools/engineer/test-evidence/evidence.mjs init        # once per repo
+node ~/.agent-tools/engineer/test-evidence/evidence.mjs run docs/evidence/DP-8413.local.json
 ```
 
 Produces `docs/evidence/<TICKET>/<env>/` containing an Evidence Card (HTML + PNG) per Check,

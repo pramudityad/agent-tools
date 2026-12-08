@@ -5,10 +5,10 @@ Exact shapes. If behavior disagrees with this file, this file is right — fix t
 ## CLI
 
 ```bash
-node ~/.agent-tools/sin-think/sin-think.mjs new "<title>" [--dir <dir>] [--date YYYY-MM-DD]
-node ~/.agent-tools/sin-think/sin-think.mjs check <file>
-node ~/.agent-tools/sin-think/sin-think.mjs nodes <file>
-node ~/.agent-tools/sin-think/sin-think.mjs --help
+node ~/.agent-tools/engineer/sin-think/sin-think.mjs new "<title>" [--dir <dir>] [--date YYYY-MM-DD]
+node ~/.agent-tools/engineer/sin-think/sin-think.mjs check <file>
+node ~/.agent-tools/engineer/sin-think/sin-think.mjs nodes <file>
+node ~/.agent-tools/engineer/sin-think/sin-think.mjs --help
 ```
 
 - Output is JSON by default; `--summary` prints human-readable text instead.

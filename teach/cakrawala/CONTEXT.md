@@ -27,6 +27,6 @@ _Avoid_: persona, prompt, style guide.
 
 The UTS/UAS on-ramp merges onto `course-assessment-design`, a sibling skill for the same
 courses this router serves. It lives as its own top-level context —
-`~/.agent-tools/course-assessment-design/` — because `link-skills.sh` links one `stubs/` per
+`~/.agent-tools/teach/course-assessment-design/` — because `link-skills.sh` links one `stubs/` per
 tool name, and this context already uses its one `stubs/` for the router itself. See
 `CONTEXT-MAP.md`.

@@ -9,7 +9,7 @@ wrong.** This playbook turns the law into a procedure with three honest Verdicts
 ## Procedure
 
 1. Run the mechanical gate first:
-   `node ~/.agent-tools/sin-think/sin-think.mjs check <design-doc>`
+   `node ~/.agent-tools/engineer/sin-think/sin-think.mjs check <design-doc>`
    A doc that fails `check` is incomplete — the design itself is unfinished;
    reviewing code against it is premature. Say so and stop.
 2. Extract the actual call graph from the code. Entry points first, follow the

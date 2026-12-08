@@ -7,7 +7,7 @@ authoring-side facts where the naskah is written.
 
 ## What reads §7, and exactly how
 
-`~/.agent-tools/rise-ops/ops.mjs` → `buildAcara(naskahText)`:
+`~/.agent-tools/teach/rise-ops/ops.mjs` → `buildAcara(naskahText)`:
 
 1. requires frontmatter `status: approved` (the hash is not re-checked — a stale approval passes,
    so re-approve anyway);
@@ -40,7 +40,7 @@ the CLI (note: the field is `realizations`, with a `z`):
 ```js
 // /tmp/acara-preview.mjs — no side effects, prints exactly what would be PUT to RISE
 import { readFileSync } from 'node:fs';
-import { buildAcara, parseSegments } from '/Users/<user>/.agent-tools/rise-ops/ops.mjs';
+import { buildAcara, parseSegments } from '/Users/<user>/.agent-tools/teach/rise-ops/ops.mjs';
 const txt = readFileSync('/…/Business Intelligence Systems/Sesi 04 - Naskah.md', 'utf8');
 const body = txt.split(/^---\s*$/m).slice(2).join('---');
 console.log(parseSegments(body).map((s) => s.menit).join(' | '));  // count the beats first

@@ -15,10 +15,10 @@ description: >
 
 # Learn
 
-An agent-agnostic toolkit living at `~/.agent-tools/learn/`. Everything below is in that
+An agent-agnostic toolkit living at `~/.agent-tools/teach/learn/`. Everything below is in that
 directory — read the files, do not guess at their contents.
 
-**Always read `~/.agent-tools/learn/CONTEXT.md` first.** It is the glossary and its terms
+**Always read `~/.agent-tools/teach/learn/CONTEXT.md` first.** It is the glossary and its terms
 are load-bearing: `Concept`, `Goal`, `Strand`, `Frontier`, `Observation`, `Probe`,
 `Recall`, `Inference`, `Override`, `Grounding`, `Ledger`, `Standing`, `Policy`,
 `Session`, `Shape`, `Path`, `Step`, `Closing`. The `_Avoid_` lists matter: for example a
@@ -30,16 +30,16 @@ Then read the contract, the playbooks, and the ADRs:
 
 | Task | Read |
 |---|---|
-| Exact CLI shape, storage layout, record shapes, error codes | `~/.agent-tools/learn/CONTRACT.md` |
-| Why the Ledger is derived, never stored | `~/.agent-tools/learn/docs/adr/` |
+| Exact CLI shape, storage layout, record shapes, error codes | `~/.agent-tools/teach/learn/CONTRACT.md` |
+| Why the Ledger is derived, never stored | `~/.agent-tools/teach/learn/docs/adr/` |
 | Pedagogy — how to probe, plan, and teach | `PROBE.md`, `PLAN.md`, `TEACH.md` |
 
 ```bash
-node ~/.agent-tools/learn/learn.mjs init --vault "<vault>"   # one time
-node ~/.agent-tools/learn/learn.mjs <command> ... --summary  # human-readable
-node ~/.agent-tools/learn/learn.mjs <command> ... --json     # machine-readable (default)
-node ~/.agent-tools/learn/learn.mjs --help                   # usage + full field list
-node ~/.agent-tools/learn/test.mjs                           # hermetic test suite
+node ~/.agent-tools/teach/learn/learn.mjs init --vault "<vault>"   # one time
+node ~/.agent-tools/teach/learn/learn.mjs <command> ... --summary  # human-readable
+node ~/.agent-tools/teach/learn/learn.mjs <command> ... --json     # machine-readable (default)
+node ~/.agent-tools/teach/learn/learn.mjs --help                   # usage + full field list
+node ~/.agent-tools/teach/learn/test.mjs                           # hermetic test suite
 ```
 
 Three rules that are easy to get wrong:

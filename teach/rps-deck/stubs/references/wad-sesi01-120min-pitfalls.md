@@ -27,10 +27,10 @@ Session-specific notes for WAD (20:00–22:00, 120 min) vs the 150-min Week note
 
 ## Build sequence that worked
 ```sh
-node ~/.agent-tools/rps-deck/deck.mjs check "Sesi 01 - Naskah.md"
-node ~/.agent-tools/rps-deck/deck.mjs restamp "Sesi 01 - Naskah.md"
-node ~/.agent-tools/rps-deck/deck.mjs build "Sesi 01 - Naskah.md"          # pengampu + mahasiswa
-node ~/.agent-tools/rps-deck/deck.mjs approve "Sesi 01 - Naskah.md"
-node ~/.agent-tools/rps-deck/deck.mjs build --final "Sesi 01 - Naskah.md"
+node ~/.agent-tools/teach/rps-deck/deck.mjs check "Sesi 01 - Naskah.md"
+node ~/.agent-tools/teach/rps-deck/deck.mjs restamp "Sesi 01 - Naskah.md"
+node ~/.agent-tools/teach/rps-deck/deck.mjs build "Sesi 01 - Naskah.md"          # pengampu + mahasiswa
+node ~/.agent-tools/teach/rps-deck/deck.mjs approve "Sesi 01 - Naskah.md"
+node ~/.agent-tools/teach/rps-deck/deck.mjs build --final "Sesi 01 - Naskah.md"
 ```
 - Output: `sesi01-deck-pengampu.html` (39KB) + `sesi01-deck-mahasiswa.html` (29KB), 25 slides, clock consistent, no FLAGs.

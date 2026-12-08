@@ -10,7 +10,7 @@ Requires a Spec from `TRIAGE.md`. If none exists, run triage first.
 ## 1. Configure the repo (once per repo)
 
 ```bash
-node ~/.agent-tools/test-evidence/evidence.mjs init
+node ~/.agent-tools/engineer/test-evidence/evidence.mjs init
 ```
 
 Detects the app port from `config.yaml.tmpl` and the boot commands from the `Makefile`,
@@ -29,7 +29,7 @@ rough edges:
 ## 2. Run
 
 ```bash
-node ~/.agent-tools/test-evidence/evidence.mjs run docs/evidence/DP-8413.local.json
+node ~/.agent-tools/engineer/test-evidence/evidence.mjs run docs/evidence/DP-8413.local.json
 ```
 
 Preflight probes the service and, if it is down locally, starts Docker dependencies, waits
@@ -100,7 +100,7 @@ Default: paste `clickup-comment.md` into the ClickUp task and attach the PNGs.
 Opt-in publishing:
 
 ```bash
-CLICKUP_API_TOKEN=… node ~/.agent-tools/test-evidence/evidence.mjs run <spec> --post
+CLICKUP_API_TOKEN=… node ~/.agent-tools/engineer/test-evidence/evidence.mjs run <spec> --post
 ```
 
 Also needs `clickup.team_id` in `docs/evidence/config.json` (or `CLICKUP_TEAM_ID`) to

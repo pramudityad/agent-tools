@@ -24,7 +24,7 @@ PROBLEM
 
 ## Procedure
 
-1. Scaffold: `node ~/.agent-tools/sin-think/sin-think.mjs new "<title>"`
+1. Scaffold: `node ~/.agent-tools/engineer/sin-think/sin-think.mjs new "<title>"`
    (pass `--dir` if the repo keeps design docs elsewhere).
 2. State X in one paragraph. If you cannot, stop — nothing else is knowable yet.
 3. §2 Shapes first, always. The Graph is verbs; you cannot draw verbs before
@@ -39,7 +39,7 @@ PROBLEM
    catches only what it receives; it never leaks a deeper layer's Error upward.
 8. §11 Verification: name the Test Layers. If a node's R cannot be faked, the
    design is not done — reshape it until it can.
-9. Gate: `node ~/.agent-tools/sin-think/sin-think.mjs check <file>` must pass
+9. Gate: `node ~/.agent-tools/engineer/sin-think/sin-think.mjs check <file>` must pass
    before any code is written. Then write code that IS the Graph.
 
 ## Rules that are easy to get wrong

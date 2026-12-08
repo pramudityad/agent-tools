@@ -30,10 +30,10 @@ and Hermes — only for agents present on the machine. Re-run after installing a
 ## Use
 
 ```bash
-node ~/.agent-tools/linkedin-jobs/li.mjs <url> --summary   # human-readable
-node ~/.agent-tools/linkedin-jobs/li.mjs <url> --json      # machine-readable (default)
-node ~/.agent-tools/linkedin-jobs/li.mjs --help            # usage + full output field list
-node ~/.agent-tools/linkedin-jobs/test.mjs                 # hermetic tests
+node ~/.agent-tools/career/linkedin-jobs/li.mjs <url> --summary   # human-readable
+node ~/.agent-tools/career/linkedin-jobs/li.mjs <url> --json      # machine-readable (default)
+node ~/.agent-tools/career/linkedin-jobs/li.mjs --help            # usage + full output field list
+node ~/.agent-tools/career/linkedin-jobs/test.mjs                 # hermetic tests
 ```
 
 Recognized URL shapes (all reduce to one canonical URL, `https://www.linkedin.com/jobs/view/{id}`):

@@ -23,7 +23,7 @@ It does **not** write nilai akhir — the final academic record lives in SEVIMA 
 separate system with separate auth. See `docs/adr/0001-rise-is-not-siakad.md`. It *does*
 write the task-level tugas score (`tugas grade`, below) — a different, RISE-native thing.
 
-Read `~/.agent-tools/rise-ops/CONTEXT.md` before the first command of a session, and the
+Read `~/.agent-tools/teach/rise-ops/CONTEXT.md` before the first command of a session, and the
 vault's `02-Projects/Cakrawala/CONTEXT.md` for teaching vocabulary.
 
 ## Before anything

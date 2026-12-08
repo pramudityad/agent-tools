@@ -11,7 +11,7 @@ description: >
 
 # cakrawala
 
-A router, not a tool: no CLI, no state of its own. Read `~/.agent-tools/cakrawala/CONTEXT.md`
+A router, not a tool: no CLI, no state of its own. Read `~/.agent-tools/teach/cakrawala/CONTEXT.md`
 first for **sesi flow** and **on-ramp**, and the vault's
 `02-Projects/Cakrawala/CONTEXT.md` for course-level vocabulary (**Sesi**, **Sesi NN note**,
 **Slot**) before routing anything.
@@ -54,12 +54,12 @@ A situation that starts outside the sesi flow and merges onto it.
   carries before uploading anything, so a re-run does not add a duplicate row. See
   `references/batch-publish-recipe.md`.
 - **UTS/UAS** — merges onto the `course-assessment-design` skill
-  (`~/.agent-tools/course-assessment-design/stubs/SKILL.md` — its own linked context, see
+  (`~/.agent-tools/teach/course-assessment-design/stubs/SKILL.md` — its own linked context, see
   `CONTEXT-MAP.md`) for how the graded artifact is shaped. If it is not installed yet, say so
   rather than improvising the assessment design here.
 - **Nilai / grading** — "grade tugas", "rekap nilai", "nilai UTS/UAS", drafting the ledger or
   running the final recap: read the **Grading flow** section of
-  `~/.agent-tools/rise-ops/stubs/SKILL.md` (fetch → draft ledger → lecturer approves → post
+  `~/.agent-tools/teach/rise-ops/stubs/SKILL.md` (fetch → draft ledger → lecturer approves → post
   → `rise-ops recap`, ADR 0007). RISE is the score of record; the SEVIMA entry is typed by
   hand; nilai akhir itself stays out of scope (see Out of scope below).
 
@@ -73,7 +73,7 @@ RISE-native task score, not nilai akhir — do not conflate the two.
 ## Real slot
 
 Do not restate slot numbers here; they drift. The course's real slot lives at
-`~/.agent-tools/rps-deck/CONTEXT.md` — read it, not this file, for BI/WAD/SDLC's actual
+`~/.agent-tools/teach/rps-deck/CONTEXT.md` — read it, not this file, for BI/WAD/SDLC's actual
 start times and minutes.
 
 ## naskah-review (before approve)

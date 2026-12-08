@@ -15,11 +15,11 @@ description: >
 
 # rps-deck
 
-Toolkit at `~/.agent-tools/rps-deck/`. Read its `CONTEXT.md` before using the vocabulary —
+Toolkit at `~/.agent-tools/teach/rps-deck/`. Read its `CONTEXT.md` before using the vocabulary —
 **RPS contract**, **slot**, **cut ledger**, **naskah**, **materi**, **DUR**, **residual
 scan** — and respect the ADRs in `docs/adr/`.
 
-`node ~/.agent-tools/rps-deck/deck.mjs --help` lists the commands.
+`node ~/.agent-tools/teach/rps-deck/deck.mjs --help` lists the commands.
 
 **Read the course's own `CONTEXT.md` first** (e.g. `02-Projects/Cakrawala/CONTEXT.md`). The
 toolkit is course-agnostic on purpose; per-course facts — real slot lengths, how weeks map

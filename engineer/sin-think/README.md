@@ -24,5 +24,5 @@ https://gist.github.com/r17x/90eb2f7be93932b5693753aedb09c01a
 ## Install / upgrade
 
 ```bash
-~/.agent-tools/sin-think/install.sh   # idempotent; only touches agents present
+~/.agent-tools/engineer/sin-think/install.sh   # idempotent; only touches agents present
 ```

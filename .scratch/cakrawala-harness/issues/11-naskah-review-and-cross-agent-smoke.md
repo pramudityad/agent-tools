@@ -78,7 +78,7 @@ original.** Acceptance criterion met.
 ### 2. Cross-agent smoke test
 
 **Claude** — structural only (this session cannot spawn a separate fresh interactive Claude
-session). `readlink ~/.claude/skills/cakrawala` → `/Users/flp9damarpramuditya/.agent-tools/cakrawala/stubs`.
+session). `readlink ~/.claude/skills/cakrawala` → `/Users/flp9damarpramuditya/.agent-tools/teach/cakrawala/stubs`.
 The resolved `SKILL.md` frontmatter description is the one this very session's own
 available-skills listing surfaced verbatim, including "siapkan sesi berikutnya", "apa yang
 belum beres", "tutup sesi kemarin BI" and the explicit "NOT for a single `rps-deck` or
@@ -128,7 +128,7 @@ trace:
 `anthropic: ready (oauth)`, `google: not_ready`, no other provider configured). So: a real
 non-interactive invocation mode exists and was actually run, but it is quota-blocked, not
 untested. Falling back to structural: `readlink ~/.pi/agent/skills/cakrawala` →
-`/Users/flp9damarpramuditya/.agent-tools/cakrawala/stubs` (same canonical file as Claude and
+`/Users/flp9damarpramuditya/.agent-tools/teach/cakrawala/stubs` (same canonical file as Claude and
 Hermes), so whatever pi's own skill-matching does, it would be matching against the same
 frontmatter description.
 
@@ -138,7 +138,7 @@ frontmatter `description` lists "brief kelas besok" verbatim as a trigger phrase
 "NOT for: writing an RPS, building slides or a naskah (that is rps-deck)". `cakrawala`'s own
 frontmatter explicitly lists "brief kelas besok" as one of the examples of a single-verb
 request it should *not* handle. `readlink` for `rise-ops` resolves to the same
-`~/.agent-tools/rise-ops/stubs` for Claude, pi, and Hermes (`~/.hermes/skills/teaching/rise-ops`).
+`~/.agent-tools/teach/rise-ops/stubs` for Claude, pi, and Hermes (`~/.hermes/skills/teaching/rise-ops`).
 Since all four (soon five) surfaces read the same two files, and the two descriptions
 disagree with each other in the direction the ticket wants (rise-ops claims the phrase,
 cakrawala disclaims it), this is solid structural evidence even without a fourth live run.

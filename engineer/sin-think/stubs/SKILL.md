@@ -14,9 +14,9 @@ description: >
   (pure config, static content).
 ---
 # sin-think
-An agent-agnostic toolkit living at `~/.agent-tools/sin-think/`. Everything below is in
+An agent-agnostic toolkit living at `~/.agent-tools/engineer/sin-think/`. Everything below is in
 that directory — read the files, do not guess at their contents.
-**Always read `~/.agent-tools/sin-think/CONTEXT.md` first.** It is the glossary and its
+**Always read `~/.agent-tools/engineer/sin-think/CONTEXT.md` first.** It is the glossary and its
 terms are load-bearing: `X`, `Graph`, `Node`, `Shape`, `Record`, `ID`, `Variant`,
 `Error`, `A`, `E`, `R`, `Cardinality`, `Retry`, `Escape`, `Propagate`, `Die`,
 `Boundary`, `Schema`, `Pipe`, `Gen body`, `Scope`, `Layer`, `Layer Scoping`,
@@ -26,15 +26,15 @@ artifact is a `Design Doc`, never a "spec".
 Then pick the phase:
 | Task | Read |
 |---|---|
-| Designing something new — PROBLEM to Design Doc | `~/.agent-tools/sin-think/DESIGN.md` |
-| A Design Doc and code both exist — verify, audit drift, review a PR | `~/.agent-tools/sin-think/REVIEW.md` |
-| Exact CLI shape, check rules, exit codes, doc layout | `~/.agent-tools/sin-think/CONTRACT.md` |
-| Mapping the channels to Effect-TS (or Go) idioms | `~/.agent-tools/sin-think/EFFECT.md` |
+| Designing something new — PROBLEM to Design Doc | `~/.agent-tools/engineer/sin-think/DESIGN.md` |
+| A Design Doc and code both exist — verify, audit drift, review a PR | `~/.agent-tools/engineer/sin-think/REVIEW.md` |
+| Exact CLI shape, check rules, exit codes, doc layout | `~/.agent-tools/engineer/sin-think/CONTRACT.md` |
+| Mapping the channels to Effect-TS (or Go) idioms | `~/.agent-tools/engineer/sin-think/EFFECT.md` |
 ```bash
-node ~/.agent-tools/sin-think/sin-think.mjs new "<title>"   # scaffold a Design Doc
-node ~/.agent-tools/sin-think/sin-think.mjs check <file>    # structural lint — gate
-node ~/.agent-tools/sin-think/sin-think.mjs nodes <file>    # show extracted graph nodes
-node ~/.agent-tools/sin-think/test.mjs                      # hermetic test suite
+node ~/.agent-tools/engineer/sin-think/sin-think.mjs new "<title>"   # scaffold a Design Doc
+node ~/.agent-tools/engineer/sin-think/sin-think.mjs check <file>    # structural lint — gate
+node ~/.agent-tools/engineer/sin-think/sin-think.mjs nodes <file>    # show extracted graph nodes
+node ~/.agent-tools/engineer/sin-think/test.mjs                      # hermetic test suite
 ```
 Three rules that are easy to get wrong:
 - **The Gen body is A only.** Error handling lives in the Pipe. The sole exception is

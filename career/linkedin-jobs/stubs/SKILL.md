@@ -18,10 +18,10 @@ description: >
 
 # LinkedIn Jobs
 
-An agent-agnostic toolkit living at `~/.agent-tools/linkedin-jobs/`. Everything below is in
+An agent-agnostic toolkit living at `~/.agent-tools/career/linkedin-jobs/`. Everything below is in
 that directory — read the files, do not guess at their contents.
 
-**Always read `~/.agent-tools/linkedin-jobs/CONTEXT.md` first.** It is the glossary, and its
+**Always read `~/.agent-tools/career/linkedin-jobs/CONTEXT.md` first.** It is the glossary, and its
 terms are load-bearing: `Route closure`, `Requisition closure`, `Off-site apply`, `Declared
 metadata`, `Guest reading`, `Resolution attempt`, `Canonical LinkedIn URL`. Most
 importantly: "expired" is **not** the word for a closed posting — that word means
@@ -33,14 +33,14 @@ Then read the contract and the ADR:
 
 | Task | Read |
 |---|---|
-| Exact CLI shape, output object, error codes | `~/.agent-tools/linkedin-jobs/CONTRACT.md` |
-| Why declared metadata is a claim, not evidence | `~/.agent-tools/linkedin-jobs/docs/adr/0001-declared-metadata-is-not-evidence.md` |
+| Exact CLI shape, output object, error codes | `~/.agent-tools/career/linkedin-jobs/CONTRACT.md` |
+| Why declared metadata is a claim, not evidence | `~/.agent-tools/career/linkedin-jobs/docs/adr/0001-declared-metadata-is-not-evidence.md` |
 
 ```bash
-node ~/.agent-tools/linkedin-jobs/li.mjs <url> --summary   # human-readable
-node ~/.agent-tools/linkedin-jobs/li.mjs <url> --json      # machine-readable (default)
-node ~/.agent-tools/linkedin-jobs/li.mjs --help            # usage + full output field list
-node ~/.agent-tools/linkedin-jobs/test.mjs                 # hermetic test suite (no network)
+node ~/.agent-tools/career/linkedin-jobs/li.mjs <url> --summary   # human-readable
+node ~/.agent-tools/career/linkedin-jobs/li.mjs <url> --json      # machine-readable (default)
+node ~/.agent-tools/career/linkedin-jobs/li.mjs --help            # usage + full output field list
+node ~/.agent-tools/career/linkedin-jobs/test.mjs                 # hermetic test suite (no network)
 ```
 
 Three rules that are easy to get wrong:
