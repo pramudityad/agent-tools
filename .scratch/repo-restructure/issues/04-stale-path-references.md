@@ -21,6 +21,10 @@ Three stale paths this ticket's sweep missed, fixed in the review commit:
 - `teach/rps-deck/stubs/templates/excalidraw-scene-generator.py` OUT — work-machine absolute
   path → `expanduser(~/Documents/damar-pustaka/04-Extras/Excalidraw/…)`.
 
-Still open (ready-for-agent): `deck-build.json` paths go through `~/.agent-tools`, which is a
-symlink to this repo on this machine only — if a deployed-copy layout ever returns, the recipe
-silently runs stale code.
+Resolved in the same review pass (2026-12-08): all 5 `deck-build.json` paths retargeted from
+`~/.agent-tools/teach/rps-deck/deck.mjs` to the real repo path
+(`/Users/damararbapramudtya/Code/personal/agent-tools/teach/rps-deck/deck.mjs`) — no more
+symlink indirection, so a deployed-copy layout returning cannot silently run stale code.
+Recipe JSON still carries machine-authored absolute paths by design (spec non-goal), now
+naming the repo itself. Evidence: JSON parses; `deck.mjs --help` runs from the new path;
+orch suite 211/211 after the edit.
