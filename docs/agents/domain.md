@@ -3,7 +3,7 @@
 How the engineering skills should consume this repo's domain documentation when exploring the codebase.
 
 This repo is **multi-context**: tools are grouped into topic folders by domain (`teach/`,
-`learn/`, `engineer/`, `career/`), and each tool directory is an independent agent tool with its
+`engineer/`, `career/`), and each tool directory is an independent agent tool with its
 own vocabulary. Contexts are tool directories under a topic folder, not `src/<context>/`.
 
 ## Before exploring, read these
@@ -30,17 +30,9 @@ creating them upfront. The `/domain-modeling` skill (reached via `/grill-with-do
 │   └── <tool>/
 │       ├── CONTEXT.md
 │       └── docs/adr/
-├── learn/                             ← self-learning (the owner as learner)
-│   └── learn/
-│       ├── CONTEXT.md
-│       └── docs/adr/
 ├── engineer/                          ← craft tools (sin-think, test-evidence)
 ├── career/                            ← career tools (linkedin-jobs)
-├── orch/                              ← system layer: orchestrates the other tools
-│   └── CONTEXT.md
-└── <tool>/                            ← root-level tool (orch)
-    ├── CONTEXT.md
-    └── docs/adr/
+└── archive/                           ← retired tools, kept for reference, not installed
 ```
 
 ## Use the glossary's vocabulary

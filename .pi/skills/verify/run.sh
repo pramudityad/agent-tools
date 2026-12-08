@@ -12,7 +12,7 @@ set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/../../.." && pwd)"
 EVIDENCE_ROOT="$REPO/.scratch/verify-evidence"
-TOOLS=(learn/learn/learn.mjs engineer/sin-think/sin-think.mjs orch/orch.mjs career/linkedin-jobs/li.mjs teach/rps-deck/deck.mjs teach/rise-ops/ops.mjs engineer/test-evidence/evidence.mjs)
+TOOLS=(engineer/sin-think/sin-think.mjs career/linkedin-jobs/li.mjs teach/rps-deck/deck.mjs teach/rise-ops/ops.mjs engineer/test-evidence/evidence.mjs)
 
 case "${1:-}" in
   start)
@@ -37,7 +37,7 @@ case "${1:-}" in
     [ -d "$run/home" ] || { echo "not a run dir: $run" >&2; exit 2; }
     printf '%q ' "$@" > "$run/evidence/$name.cmd"; echo >> "$run/evidence/$name.cmd"
     set +e
-    (cd "$run/work" && env -u XDG_CONFIG_HOME -u LEARN_HOME HOME="$run/home" REPO="$REPO" "$@") \
+    (cd "$run/work" && env -u XDG_CONFIG_HOME HOME="$run/home" REPO="$REPO" "$@") \
       > "$run/evidence/$name.out" 2> "$run/evidence/$name.err"
     code=$?
     set -e

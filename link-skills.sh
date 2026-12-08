@@ -10,8 +10,8 @@
 #
 # Usage: link-skills.sh <tool> <hermes-category>
 #
-# <tool> is the tool's path from the repo root — a bare name ("orch", tools that live at the
-# root as system layer) or topic-prefixed ("learn/learn", tools grouped under a topic folder).
+# <tool> is the tool's path from the repo root — a bare name (a tool that lives at the root as
+# system layer) or topic-prefixed ("teach/rps-deck", tools grouped under a topic folder).
 # The skill is always linked under the tool's bare name (basename), so agents see the same
 # skill name no matter which topic folder the tool sits in.
 #

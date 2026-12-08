@@ -9,6 +9,10 @@
 // here: `~/.agents/skills/<tool>` and every per-agent skill dir link straight to
 // `<tool>/stubs/`, so a plain `readlink` on any of them shows `<tool>/stubs` directly.
 //
+// The bare-name shape (a tool living at the repo root, the way orch did before it was
+// archived) is exercised through a disposable root-level fixture tool created below and
+// removed at the end; the topic-prefixed shape uses the live teach/rps-deck.
+//
 // Run with: node test.mjs
 
 import assert from 'node:assert/strict';
@@ -21,8 +25,16 @@ import { fileURLToPath } from 'node:url';
 const REPO_ROOT = fileURLToPath(new URL('.', import.meta.url));
 const LINKER = join(REPO_ROOT, 'link-skills.sh');
 const UNLINKER = join(REPO_ROOT, 'unlink-skills.sh');
-const STUBS = join(REPO_ROOT, 'orch', 'stubs');
-const LEARN_STUBS = join(REPO_ROOT, 'learn', 'learn', 'stubs');
+
+// Bare-name fixture: a synthetic root-level tool the linker can point at.
+const BARE_TOOL = '.fixture-root-tool';
+const STUBS = join(REPO_ROOT, BARE_TOOL, 'stubs');
+// Topic-prefixed fixture: a live tool, used under its own bare name (rps-deck).
+const TOPIC_TOOL = 'teach/rps-deck';
+const TOPIC_NAME = 'rps-deck';
+const TOPIC_STUBS = join(REPO_ROOT, TOPIC_TOOL, 'stubs');
+
+mkdirSync(STUBS, { recursive: true });
 
 let passed = 0;
 const failed = [];
@@ -64,14 +76,14 @@ function runUnlink(home, args) {
 
 test('links the shared hub and every present agent straight to <tool>/stubs', () => {
   const home = fakeHome();
-  const result = run(home, ['orch', 'ops']);
+  const result = run(home, [BARE_TOOL, 'ops']);
   assert.equal(result.status, 0, result.stderr);
 
   const targets = [
-    join(home, '.agents', 'skills', 'orch'),
-    join(home, '.claude', 'skills', 'orch'),
-    join(home, '.pi', 'agent', 'skills', 'orch'),
-    join(home, '.hermes', 'skills', 'ops', 'orch'),
+    join(home, '.agents', 'skills', BARE_TOOL),
+    join(home, '.claude', 'skills', BARE_TOOL),
+    join(home, '.pi', 'agent', 'skills', BARE_TOOL),
+    join(home, '.hermes', 'skills', 'ops', BARE_TOOL),
   ];
   for (const target of targets) {
     assert.equal(readlinkSync(target), STUBS, `${target} should link straight to ${STUBS}`);
@@ -80,19 +92,19 @@ test('links the shared hub and every present agent straight to <tool>/stubs', ()
 
 // ── topic-prefixed tool arg ────────────────────────────────────────────────────
 
-test('a topic-prefixed tool arg links under its bare name (learn/learn → learn)', () => {
+test('a topic-prefixed tool arg links under its bare name (teach/rps-deck → rps-deck)', () => {
   const home = fakeHome();
-  const result = run(home, ['learn/learn', 'teaching']);
+  const result = run(home, [TOPIC_TOOL, 'teaching']);
   assert.equal(result.status, 0, result.stderr);
 
   const targets = [
-    join(home, '.agents', 'skills', 'learn'),
-    join(home, '.claude', 'skills', 'learn'),
-    join(home, '.pi', 'agent', 'skills', 'learn'),
-    join(home, '.hermes', 'skills', 'teaching', 'learn'),
+    join(home, '.agents', 'skills', TOPIC_NAME),
+    join(home, '.claude', 'skills', TOPIC_NAME),
+    join(home, '.pi', 'agent', 'skills', TOPIC_NAME),
+    join(home, '.hermes', 'skills', 'teaching', TOPIC_NAME),
   ];
   for (const target of targets) {
-    assert.equal(readlinkSync(target), LEARN_STUBS, `${target} should link to ${LEARN_STUBS}`);
+    assert.equal(readlinkSync(target), TOPIC_STUBS, `${target} should link to ${TOPIC_STUBS}`);
   }
 });
 
@@ -100,11 +112,11 @@ test('a topic-prefixed tool arg links under its bare name (learn/learn → learn
 
 test('re-running is idempotent — same targets, exit 0, no duplication', () => {
   const home = fakeHome();
-  run(home, ['orch', 'ops']);
-  const second = run(home, ['orch', 'ops']);
+  run(home, [BARE_TOOL, 'ops']);
+  const second = run(home, [BARE_TOOL, 'ops']);
   assert.equal(second.status, 0, second.stderr);
   assert.match(second.stdout, /already linked/);
-  assert.equal(readlinkSync(join(home, '.claude', 'skills', 'orch')), STUBS);
+  assert.equal(readlinkSync(join(home, '.claude', 'skills', BARE_TOOL)), STUBS);
 });
 
 // ── absent agent is skipped, not an error ───────────────────────────────────────
@@ -112,28 +124,28 @@ test('re-running is idempotent — same targets, exit 0, no duplication', () => 
 test('an absent agent is skipped with a message, and nothing is created for it', () => {
   const home = fakeHome();
   rmSync(join(home, '.pi'), { recursive: true, force: true });
-  const result = run(home, ['orch', 'ops']);
+  const result = run(home, [BARE_TOOL, 'ops']);
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /pi.*not present|skipped/i);
   assert.equal(existsSync(join(home, '.pi')), false);
   // the other three still got linked
-  assert.equal(readlinkSync(join(home, '.claude', 'skills', 'orch')), STUBS);
+  assert.equal(readlinkSync(join(home, '.claude', 'skills', BARE_TOOL)), STUBS);
 });
 
 // ── a pre-existing real directory is moved aside, never deleted ────────────────
 
 test('a pre-existing real directory at a target is moved aside with a timestamped suffix', () => {
   const home = fakeHome();
-  const target = join(home, '.claude', 'skills', 'orch');
+  const target = join(home, '.claude', 'skills', BARE_TOOL);
   mkdirSync(target, { recursive: true });
   writeFileSync(join(target, 'SKILL.md'), 'old copied skill, not a symlink');
 
-  const result = run(home, ['orch', 'ops']);
+  const result = run(home, [BARE_TOOL, 'ops']);
   assert.equal(result.status, 0, result.stderr);
   assert.equal(readlinkSync(target), STUBS);
 
   const siblings = readdirSync(join(home, '.claude', 'skills'));
-  const backups = siblings.filter((name) => name.startsWith('orch.bak-'));
+  const backups = siblings.filter((name) => name.startsWith(`${BARE_TOOL}.bak-`));
   assert.equal(backups.length, 1, `expected one backup dir, found: ${siblings.join(', ')}`);
   const backedUp = join(home, '.claude', 'skills', backups[0], 'SKILL.md');
   assert.equal(existsSync(backedUp), true, 'old content must survive under the backup, not be deleted');
@@ -143,16 +155,16 @@ test('a pre-existing real directory at a target is moved aside with a timestampe
 
 test('unlink removes exactly the links the linker made and never touches stubs/', () => {
   const home = fakeHome();
-  run(home, ['orch', 'ops']);
+  run(home, [BARE_TOOL, 'ops']);
 
-  const result = runUnlink(home, ['orch', 'ops']);
+  const result = runUnlink(home, [BARE_TOOL, 'ops']);
   assert.equal(result.status, 0, result.stderr);
 
   const targets = [
-    join(home, '.agents', 'skills', 'orch'),
-    join(home, '.claude', 'skills', 'orch'),
-    join(home, '.pi', 'agent', 'skills', 'orch'),
-    join(home, '.hermes', 'skills', 'ops', 'orch'),
+    join(home, '.agents', 'skills', BARE_TOOL),
+    join(home, '.claude', 'skills', BARE_TOOL),
+    join(home, '.pi', 'agent', 'skills', BARE_TOOL),
+    join(home, '.hermes', 'skills', 'ops', BARE_TOOL),
   ];
   for (const target of targets) {
     assert.equal(existsSync(target), false, `${target} should be gone`);
@@ -162,11 +174,11 @@ test('unlink removes exactly the links the linker made and never touches stubs/'
 
 test('unlink never deletes a real directory and exits 0 when nothing is linked', () => {
   const home = fakeHome();
-  const real = join(home, '.claude', 'skills', 'orch');
+  const real = join(home, '.claude', 'skills', BARE_TOOL);
   mkdirSync(real, { recursive: true });
   writeFileSync(join(real, 'SKILL.md'), 'a copied skill, not a symlink');
 
-  const result = runUnlink(home, ['orch', 'ops']);
+  const result = runUnlink(home, [BARE_TOOL, 'ops']);
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /not a symlink/);
   assert.equal(existsSync(join(real, 'SKILL.md')), true, 'a real dir must be left alone');
@@ -174,12 +186,14 @@ test('unlink never deletes a real directory and exits 0 when nothing is linked',
 
 test('unlink requires the hermes category like the linker does', () => {
   const home = fakeHome();
-  const result = runUnlink(home, ['orch']);
+  const result = runUnlink(home, [BARE_TOOL]);
   assert.notEqual(result.status, 0, 'missing category must fail with the usage line');
   assert.match(result.stderr, /usage: unlink-skills\.sh <tool> <hermes-category>/);
 });
 
 // ── summary ───────────────────────────────────────────────────────────────────
+
+rmSync(join(REPO_ROOT, BARE_TOOL), { recursive: true, force: true });
 
 if (failed.length) {
   console.error(`\n✗ ${failed.length} FAILED, ${passed} passed`);

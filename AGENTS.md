@@ -1,7 +1,7 @@
 # ~/.agent-tools
 
 A collection of independent, zero-dependency agent tools, grouped into topic folders by domain
-(`teach/`, `learn/`, `engineer/`, `career/`), with `orch/` and shared scripts at the root as system layer.
+(`teach/`, `engineer/`, `career/`), with shared scripts at the root as system layer.
 Each tool directory is its own tool with its own glossary and contract. `lab/` holds experiments
 in progress; `archive/` holds retired tools kept for reference.
 

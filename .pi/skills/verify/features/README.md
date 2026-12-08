@@ -21,7 +21,7 @@ index, then use the matching feature file as the recipe.
 ## Proof and skip reporting
 
 - Proof is `$RUN/evidence/<step>.{cmd,out,err,exit}` plus `_final-state.txt` after cleanup.
-- Record the feature ID with each step name (e.g. `L1-init`).
+- Record the feature ID with each step name (e.g. `S1-new`).
 - If a path is unreachable (no network, missing harness), report the attempted command and the
   unmet precondition. Do not mark it verified through another path.
 
@@ -29,9 +29,7 @@ index, then use the matching feature file as the recipe.
 
 | ID | File | Tool | Network |
 | --- | --- | --- | --- |
-| L | [learn.md](learn.md) | `learn/learn/learn.mjs` | no |
 | S | [sin-think.md](sin-think.md) | `engineer/sin-think/sin-think.mjs` | no |
-| O | [orch.md](orch.md) | `orch/orch.mjs` | no (probes local harness binaries) |
 | J | [linkedin-jobs.md](linkedin-jobs.md) | `career/linkedin-jobs/li.mjs` | yes, anonymous GET |
 
 Not mapped yet: `rps-deck` (needs a naskah fixture written to its `FORMAT.md`), `rise-ops` and
