@@ -1,0 +1,10 @@
+{
+  "name": "rps-deck-reveal",
+  "private": true,
+  "description": "Pinned reveal.js workspace owned by rps-deck (ADR 0010). Install: npm install",
+  "dependencies": {
+    "reveal.js": "6.0.2",
+    "marked": "16.4.1",
+    "playwright-chromium": "1.64.1"
+  }
+}

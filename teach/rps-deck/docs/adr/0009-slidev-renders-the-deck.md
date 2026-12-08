@@ -1,6 +1,6 @@
 # 0009 — Slidev renders the deck; KONTEN is Slidev markdown
 
-**Status:** accepted · 2026-10-26
+**Status:** superseded by ADR 0010 (renderer clauses only, 2026-12-08)
 
 **Supersedes:** the marker-vocabulary clause of ADR 0001, the rendering clause of ADR 0006,
 and the HTML/PDF emit of ADR 0007. 0007's single approval gate stands unchanged.
