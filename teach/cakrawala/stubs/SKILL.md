@@ -28,13 +28,16 @@ tool's own skill for how to use it — this section only says which one and in w
 **Prep**
 1. `rps-deck status <course-dir>` — see the course's real state before touching anything:
    which sesi has no naskah, which naskah is `draft`/`stale`, which sesi is missing Slides
-   or Materi.
-2. Author or edit the naskah (`rps-deck`'s own six steps: read the contract, reconcile,
-   sanitise, author, render and review).
+   or Materi. Then `rps-deck prep <n> <rps.md> <course-dir>` for the one sesi: row, real
+   slot, state.
+2. Author or edit the naskah on `rps-deck`'s fast path (prep → author from the lesson-arc
+   scaffold → `restamp`/`check --rps` → render for review), taking its gates only when they
+   trigger: the note contradicts the RPS, a whole-topic swap, an artifact to sanitise, or a
+   slot that does not fit.
 3. naskah-review — a checker prompt over the naskah before approval (topic/sesi-order
    drift, pedagogy for the slot, assessment numbers, sanitisation). RED blocks approval.
 4. `rps-deck approve` — the lecturer's manual act; no agent approves its own naskah.
-5. `rps-deck build --final` / `rps-deck render` — build the deck once approved.
+5. `rps-deck build` — build the deck once approved (`--final` is a harmless no-op).
 
 **Run**
 1. `rise-ops brief <course>` — pre-class briefing: Zoom link, taught slot, roster, at-risk
@@ -86,8 +89,8 @@ A checker prompt, not a formality: **not finding problems is your failure.** If 
 this section and come back with nothing, you did not look hard enough — hunt actively for
 each of the four things below, do not passively skim the naskah once and call it clean.
 
-This is the judgement pass. It runs *after* `rps-deck check` (slot-truth ticket 09,
-verbatim sub-CPMK ticket 10, DUR-sum-equals-slot) — never instead of it. `check` is
+This is the judgement pass. It runs *after* `rps-deck check --rps <rps.md>` (slot truth,
+verbatim sub-CPMK, DUR-sum-equals-slot) — never instead of it. `check` is
 mechanical and catches what a string comparison can catch; naskah-review exists for
 everything a mechanical check cannot see. Run `check` first; only run this against a
 naskah that already passes it.

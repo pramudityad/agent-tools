@@ -39,132 +39,57 @@ stales the Deck; re-run `build`. How `build` drives Slidev (workspace, install, 
 resolution): `references/slidev.md`. Distinguishing what belongs in a student zip vs. an
 internal instructor file: `references/artifact-classification.md`.
 
-## The six steps
+## The flow: one fast path, four gates
 
-Each ends on a checkable criterion. Do not move on before it holds.
+The straightforward sesi runs one pass, top to bottom. Four gates interrupt it, and each runs
+only when its trigger is present. A gate that is not triggered is skipped, and the skip is not
+logged as a decision.
 
-### 1. Read the contract
+**Fast path** (the common sesi, clean note, no artifact, slot already matches)
 
-```sh
-deck.mjs prep <n> <rps.md> [course-dir]
-```
+1. `deck.mjs prep <n> <rps.md> [course-dir]` — the row, the real slot, the sesi state, in one
+   command. Read the three prose blocks it lists yourself.
+2. Reconcile the session note against the row. Record conflicts and rulings as prose in the
+   naskah; the RPS wins by default (gate A below if it cannot).
+3. Author `Sesi NN - Naskah.md` from `templates/lesson-arc.md`, following
+   `references/lesson-shape.md`. Give every slide a `**DUR**`; quote the sub-CPMK in the
+   `sub-cpmk:` key.
+4. `deck.mjs restamp "Sesi NN - Naskah.md"`, then
+   `deck.mjs check "Sesi NN - Naskah.md" --rps <rps.md>`. Σ DUR must equal the slot; `check`
+   must pass. Read the load advisories — they are numbers for the one-idea judgement, never a
+   block.
+5. Humanise the prose (`references/humanize-naskah.md`), then `deck.mjs render`. Hand the user
+   **both** files. Stop here: this is the review gate.
+6. Only after the user says to proceed: `deck.mjs approve`, then `deck.mjs build`. Publish the
+   **materi** only.
 
-One command: the session row and rubric, the line numbers of **Bobot Penilaian**,
-**Ketentuan Penilaian** and **Pustaka** — read those three yourself; they are prose, not
-fields — the real slot (resolved from `slots.json`, SDLC parity included, exactly what the
-naskah's frontmatter must carry), and that sesi's naskah state. The course is read from a
-sibling naskah's `course:` frontmatter, or `--course "Name"`. (`session <n> <rps.md>`
-prints the row alone.) Both parse Markdown tables only; if the approved contract is a
-`.docx` and they report "not found", check for a Markdown mirror and sync its row first.
+Authoring aids used in step 3, when the sesi needs them: `references/pedagogy-checklist.md`
+(review pass), `references/lab-example-pattern.md` (HOLD labs), `references/parser-gotchas.md`
+(check failures). The naskah-review pass in cakrawala runs after step 4 and before step 6.
 
-*Done when:* you can state the session's bobot, sub-CPMK, penilaian, metode and Materi
-topics without looking again.
+**Gate A — the note disagrees with the contract.** A conflict the RPS cannot absorb: an
+instruction impossible in the real slot, or a silent fact a slide needs. Write the workable
+version, append the deviation to `<course>/RPS Defects.md`, and ask when the RPS is silent. The
+reverse gap (the RPS mandates materi the note omits) goes in the register with the next
+session named as its landing spot.
 
-### 2. Reconcile
+**Gate B — a whole-topic swap.** The note teaches something the row does not mandate for this
+sesi. Blocking: log it and get an explicit reorder-vs-revise ruling before any authoring.
 
-Read the session note in full alongside the contract. List every conflict with a ruling.
+**Gate C — an artifact the session projects.** Sanitise before the deck sees it. Read the
+artifact in full (`SANITISE.md`), propose a rename map, choose the sections, then
+`deck.mjs sanitise <src> <map.json> <dst> --section "…"` and `deck.mjs scan`. The scan must be
+clean. One map per artifact. Renaming does not hide structure; the disclosure call stays with
+the user. Mechanics: `references/sanitise-mechanics.md`.
 
-The RPS contract wins by default. Where it is **impossible** — an instruction that cannot be
-carried out in the real slot — the deck states the workable version and the deviation is
-appended to `<course>/RPS Defects.md`. Where it is **silent** on a fact a slide needs, ask;
-do not infer.
+**Gate D — the slot or the time budget does not fit.** `restamp` fails, or `check` reports a
+slot mismatch, or the refit needs cuts. Refit with the cut ledger: take minutes from lab or
+gallery time before touching the break, and name where each dropped segment went. The
+`slot-minutes` value comes from `slots.json`, never from the note.
 
-Watch for the **reverse** gap too: where the RPS mandates materi the week note omits, add
-it to the deck, log the omission in the register, and name in the Aksi where any deferred
-remainder lands (typically the next session's opener). A **whole-topic swap** (the note
-teaches something the RPS row doesn't mandate for this session at all, not just a drifted
-sub-topic) is a blocking decision, not a cut ledger entry — log it and get an explicit
-reorder-vs-revise ruling before authoring.
-
-*Done when:* every conflict has a ruling and any deviation is in the register.
-
-### 3. Sanitise — only if the note names an artifact
-
-Read the artifact **in full** — `SANITISE.md` explains why a grep is not enough. Propose a
-rename map, choose the sections worth showing, then:
-
-```sh
-deck.mjs sanitise <src> <map.json> <dst> --section "Problem Statement"
-deck.mjs scan     <dst> <map.json>
-```
-
-A session naming more than one artifact needs one map per artifact — do not reuse a single
-map across unrelated sources. Map-key/case pitfalls, the self-mention trap, and what "personal
-(non-employer)" still requires: `references/sanitise-mechanics.md`.
-
-*Done when:* the scan exits clean. Tell the user plainly that renaming does not hide
-structure, and let them make the disclosure call.
-
-### 4. Author the naskah
-
-Write `Sesi NN - Naskah.md` in the grammar in `FORMAT.md`. Give every slide a `**DUR**`,
-then let the tool own the clock:
-
-```sh
-deck.mjs restamp "Sesi NN - Naskah.md"    # Σ DUR must equal the slot
-deck.mjs check   "Sesi NN - Naskah.md" --rps <rps.md>
-```
-
-Quote the RPS row's Sub-CPMK verbatim in the frontmatter key `sub-cpmk:` — with `--rps`,
-`check` verifies it: whitespace is normalised, punctuation is not, so a dropped trailing
-period is a real mismatch. A naskah without the key is unaffected.
-
-The refit itself is judgement: which segment loses minutes depends on the note's instructor
-notes, and those protect things the arithmetic cannot see. Record the cuts as prose in the
-naskah, with each dropped segment naming where it went. When a slot must be compressed,
-take it from lab/gallery time before ever touching the break.
-
-The mandate applies to a teaching deck; a note whose slide outline says *logistics only*
-locks to its declared count via `deck-type: logistics`. Include a `DO NOT INVENT` section
-listing every hard number that appears on a slide.
-
-When the draft is done, load the `humanizer` skill and run its pass on the naskah prose
-(KONTEN, NOTES, delivery script) before `restamp`/`check`; what it may and may not touch:
-`references/humanize-naskah.md`.
-Write in the character and register (Anda) of `~/.claude/skills/cakrawala/SOUL.md`.
-Write the first draft in the canonical arc — opener → link → intention → per-UNIT
-I do / We do / hinge / You do → exit ticket — from `templates/lesson-arc.md`, following
-`references/lesson-shape.md`: the shape is an authoring contract, so the review pass
-below confirms rather than reworks. Teaching-craft rules to author against (retrieval
-opener, I do / We do before a lab, hinge question + decision rule, exit ticket, one idea
-per slide): `references/pedagogy-checklist.md`.
-Field-tested authoring aids: the delayed-example pattern for any lab that ends in a `HOLD`
-(`references/lab-example-pattern.md`), a one-line first-use gloss for dense English terms
-(`references/student-friendly-glossa-2026-09-17.md`), and a pengampu-only delivery section
-some naskah carry beyond the slide content — key sentences and a demo fallback, never handed
-to a slide-generation step (`references/instructor-delivery-script.md`). `check` failures
-this list and `FORMAT.md` don't already explain: `references/parser-gotchas.md`.
-
-*Done when:* `check` passes.
-
-### 5. Render and review
-
-```sh
-deck.mjs render "Sesi NN - Naskah.md"
-```
-
-Hand the user **both** files — the naskah they author and the materi students receive. This
-is the review gate; stop here until they respond. Do not call `approve` or `build`, and do
-not hand-build `Sesi NN - Slides.md/.pdf/.pptx`, until the user explicitly says to proceed for
-that sesi — "prepare" or a draft request alone is not approval.
-
-*Done when:* the user has reviewed both and explicitly said to proceed.
-
-### 6. Approve and build
-
-```sh
-deck.mjs approve "Sesi NN - Naskah.md"
-deck.mjs build "Sesi NN - Naskah.md"
-```
-
-`build` refuses outright — no file written — on an open `FLAG` or a stale approval hash
-(ADR 0007). `--final` is still accepted, as a harmless no-op; it is not required and changes
-nothing. Publish the **materi** only; open the naskah as a local file, so no instructor URL
-exists to be mis-pasted.
-
-Approval is also the trigger to produce the actual projectable deck —
-`Sesi NN - Slides.md` + `.pdf` — if it doesn't exist yet or the naskah changed since it was
-last built. How `build` exports it: `references/slidev.md`.
+Do not skip the review gate (fast path step 5) or manual approval (step 6) for any gate.
+Approval is always the lecturer's act; `build` refuses on an open FLAG or a stale approval hash
+(ADR 0007).
 
 ## Checking course state
 
@@ -178,13 +103,13 @@ naskah `missing | draft | approved | stale` (stale reuses the same approval-hash
 `build`), whether Slides and Materi were built. A final line names the lowest-numbered sesi
 with no approved naskah, so you know what to author next without reading the whole table.
 
-Run this before starting the six steps below on an unfamiliar course, and again after
+Run this before starting the fast path on an unfamiliar course, and again after
 `approve`/`build` to confirm the state changed.
 
 ## Intro deck (`00 Intro Dosen`) — separate artifact
 
 A standalone lecturer-introduction deck is its own artifact, hand-built from scratch outside
-the six steps above, and is not a `Sesi NN` deck — no RPS row governs it. Content shape,
+the fast path above, and is not a `Sesi NN` deck — no RPS row governs it. Content shape,
 where its facts come from, and the print recipe: `references/intro-deck.md`.
 
 ## Field-tested course lessons (Cakrawala)

@@ -1,6 +1,6 @@
 # Spec — rps-deck slide prep: born-structured, one fast path, honest output
 
-**Status:** in-progress · 2026-12-08 · tickets: `issues/01–04`
+**Status:** done · 2026-12-08 · tickets: `issues/01–04`
 
 ## Problem Statement
 
@@ -76,9 +76,9 @@ flows.
       scaffold passes `check`; stubs content-contract test ships; frontmatter comment
       parsing fixed to match FORMAT.md (done)
 - [x] Ticket 02: `check --rps` + `sub-cpmk:` wired, `prep` verb, all under test (done)
-- [ ] Ticket 03: advisories calibrated on real naskah, exit code unchanged
-- [ ] Ticket 04: SKILL.md fast path + gates; cakrawala and AGENTS.md synced; no stale
-      six-step text anywhere
+- [x] Ticket 03: advisories calibrated on real naskah, exit code unchanged (done, 87ff283)
+- [x] Ticket 04: SKILL.md fast path + gates; cakrawala and AGENTS.md synced; no stale
+      six-step text anywhere (done)
 
 ## Open Questions
 

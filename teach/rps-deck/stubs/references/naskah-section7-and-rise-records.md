@@ -27,7 +27,7 @@ Consequences for authoring:
   name the RPS materi topics in that column, since that text is what a reviewer reads.
 - **The §7 beats are capped by nothing** — a 12-row §7 becomes a 12-beat paragraph in an
   official record. Keep the segment table to the real delivery segments.
-- **Insert new sections after §8, not inside the six steps.** Adding §9 (delivery) and §10
+- **Insert new sections after §8, not inside the fast path.** Adding §9 (delivery) and §10
   (references) shifted §0's "serahkan §1 sampai §9" instruction; re-point the range, and never
   hand §9+ to the slide-generation agent (it is pengampu-only, and one §9 table in §7's slot is
   exactly the failure above).

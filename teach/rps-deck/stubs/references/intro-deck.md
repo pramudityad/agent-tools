@@ -1,7 +1,7 @@
 # The intro deck (`00 Intro Dosen`) — separate artifact, not a Sesi deck
 
 A lecturer-introduction deck (`00 Intro Dosen - Slides.html` → `.pdf`) is its own artifact,
-hand-built from scratch — **not** through the six steps above and not a `Sesi NN` deck (user
+hand-built from scratch — **not** through the fast path above and not a `Sesi NN` deck (user
 correction: *"this separate slide only for introduction. i already have slide for
 teaching"*). No RPS row governs it. Course-neutral — serves every course from the same
 lecturer — and lives at the course-set's own project root, not inside one course's folder.

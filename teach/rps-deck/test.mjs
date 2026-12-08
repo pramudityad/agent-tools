@@ -942,6 +942,16 @@ test('every reference, template or script SKILL.md names ships in stubs/', () =>
   }
 });
 
+test('the flow is one fast path plus four gates, with no live "six steps" text left', () => {
+  assert.ok(skillMd.includes('## The flow: one fast path, four gates'), 'SKILL.md flow heading');
+  for (const gate of ['**Gate A', '**Gate B', '**Gate C', '**Gate D']) {
+    assert.ok(skillMd.includes(gate), `missing ${gate}`);
+  }
+  assert.ok(!/six steps/i.test(skillMd), 'SKILL.md still says "six steps"');
+  const agents = readFileSync(join(STUBS, 'AGENTS.md'), 'utf8');
+  assert.ok(!/six steps/i.test(agents), 'stubs/AGENTS.md still says "six steps"');
+});
+
 test('the lesson shape stays linked from the authoring step', () => {
   assert.ok(existsSync(join(STUBS, 'references/lesson-shape.md')), 'lesson-shape.md missing');
   assert.ok(existsSync(join(STUBS, 'templates/lesson-arc.md')), 'lesson-arc.md missing');
