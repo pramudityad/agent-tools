@@ -25,13 +25,15 @@ creating them upfront. The `/domain-modeling` skill (reached via `/grill-with-do
 ├── docs/
 │   ├── agents/                        ← this directory (skill configuration)
 │   └── adr/                           ← repo-wide decisions, if any
-├── rise-ops/
-│   ├── CONTEXT.md
-│   ├── CONTRACT.md
-│   └── docs/adr/                      ← context-specific decisions
-├── rps-deck/
+├── teach/                             ← teaching tools (learn, cakrawala, rps-deck, rise-ops…)
+│   └── <tool>/
+│       ├── CONTEXT.md
+│       └── docs/adr/
+├── engineer/                          ← craft tools (sin-think, test-evidence)
+├── career/                            ← career tools (linkedin-jobs)
+├── orch/                              ← system layer: orchestrates the other tools
 │   └── CONTEXT.md
-└── <tool>/
+└── <tool>/                            ← root-level tool (orch)
     ├── CONTEXT.md
     └── docs/adr/
 ```

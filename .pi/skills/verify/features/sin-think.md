@@ -17,11 +17,11 @@ node is covered.
 
 Preconditions: fresh `$RUN`. cwd is `$RUN/work`, where the doc is written.
 
-- S1: `run.sh drive "$RUN" S1-new -- sh -c 'node "$REPO/sin-think/sin-think.mjs" new "Cache layer" --date 2026-01-01'`
+- S1: `run.sh drive "$RUN" S1-new -- sh -c 'node "$REPO/engineer/sin-think/sin-think.mjs" new "Cache layer" --date 2026-01-01'`
   shows exit 0 and `"file":"docs/design/2026-01-01-cache-layer.md"`. The file appears under `work/` in `_final-state.txt`.
-- S2: `… S2-check -- sh -c 'node "$REPO/sin-think/sin-think.mjs" check docs/design/2026-01-01-cache-layer.md'`
+- S2: `… S2-check -- sh -c 'node "$REPO/engineer/sin-think/sin-think.mjs" check docs/design/2026-01-01-cache-layer.md'`
   exits 1 with `"ok":false`, and the failures include `section is placeholder-only: Problem`.
-- S3: `… S3-nodes -- sh -c 'node "$REPO/sin-think/sin-think.mjs" nodes docs/design/2026-01-01-cache-layer.md'`
+- S3: `… S3-nodes -- sh -c 'node "$REPO/engineer/sin-think/sin-think.mjs" nodes docs/design/2026-01-01-cache-layer.md'`
   exits 0, and `nodes` contains `validate`, `charge`, `receipt`.
 
 ## Gotchas
