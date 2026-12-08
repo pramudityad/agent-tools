@@ -46,7 +46,7 @@ repo root. Run it first and whenever output looks wrong.
 
 `drive` runs in `$RUN/work` (cwd) with `HOME=$RUN/home` and `$REPO` set to the repo root, and
 unsets `XDG_CONFIG_HOME` and `LEARN_HOME`. Use `"$REPO/…"` in single quotes or escaped so it
-expands inside the run, e.g. `-- sh -c 'node "$REPO/teach/learn/learn.mjs" init --vault "$HOME/vault"'`.
+expands inside the run, e.g. `-- sh -c 'node "$REPO/learn/learn/learn.mjs" init --vault "$HOME/vault"'`.
 It records `<name>.cmd/.out/.err/.exit`. Step names must be unique within a run.
 
 Per-tool journeys live in [`features/`](features/README.md). Each feature file lists its real

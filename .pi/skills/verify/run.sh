@@ -12,7 +12,7 @@ set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/../../.." && pwd)"
 EVIDENCE_ROOT="$REPO/.scratch/verify-evidence"
-TOOLS=(teach/learn/learn.mjs engineer/sin-think/sin-think.mjs orch/orch.mjs career/linkedin-jobs/li.mjs teach/rps-deck/deck.mjs teach/rise-ops/ops.mjs engineer/test-evidence/evidence.mjs)
+TOOLS=(learn/learn/learn.mjs engineer/sin-think/sin-think.mjs orch/orch.mjs career/linkedin-jobs/li.mjs teach/rps-deck/deck.mjs teach/rise-ops/ops.mjs engineer/test-evidence/evidence.mjs)
 
 case "${1:-}" in
   start)

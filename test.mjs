@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 const REPO_ROOT = fileURLToPath(new URL('.', import.meta.url));
 const LINKER = join(REPO_ROOT, 'link-skills.sh');
 const STUBS = join(REPO_ROOT, 'orch', 'stubs');
-const TEACH_LEARN_STUBS = join(REPO_ROOT, 'teach', 'learn', 'stubs');
+const LEARN_STUBS = join(REPO_ROOT, 'learn', 'learn', 'stubs');
 
 let passed = 0;
 const failed = [];
@@ -72,9 +72,9 @@ test('links the shared hub and every present agent straight to <tool>/stubs', ()
 
 // ── topic-prefixed tool arg ────────────────────────────────────────────────────
 
-test('a topic-prefixed tool arg links under its bare name (teach/learn → learn)', () => {
+test('a topic-prefixed tool arg links under its bare name (learn/learn → learn)', () => {
   const home = fakeHome();
-  const result = run(home, ['teach/learn', 'teaching']);
+  const result = run(home, ['learn/learn', 'teaching']);
   assert.equal(result.status, 0, result.stderr);
 
   const targets = [
@@ -84,7 +84,7 @@ test('a topic-prefixed tool arg links under its bare name (teach/learn → learn
     join(home, '.hermes', 'skills', 'teaching', 'learn'),
   ];
   for (const target of targets) {
-    assert.equal(readlinkSync(target), TEACH_LEARN_STUBS, `${target} should link to ${TEACH_LEARN_STUBS}`);
+    assert.equal(readlinkSync(target), LEARN_STUBS, `${target} should link to ${LEARN_STUBS}`);
   }
 });
 

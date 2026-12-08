@@ -54,7 +54,7 @@ validate_frontmatter
 
 # Symlinks the skill into ~/.agents/skills/learn and every present agent's own skills dir —
 # see docs/adr/0001 and ../../link-skills.sh's own header for the scheme.
-bash "$REPO_ROOT/link-skills.sh" teach/learn "$HERMES_CATEGORY"
+bash "$REPO_ROOT/link-skills.sh" learn/learn "$HERMES_CATEGORY"
 
 [ -d "$HOME/.codex" ] && append_agents_md "$HOME/.codex/AGENTS.md" "codex"
 [ -d "$HOME/.hermes" ] && append_agents_md "$HOME/.hermes/AGENTS.md" "hermes"

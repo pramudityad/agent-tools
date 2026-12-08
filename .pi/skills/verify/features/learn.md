@@ -20,15 +20,15 @@ before teaching.
 
 Preconditions: fresh `$RUN`.
 
-- L1: `run.sh drive "$RUN" L1-init -- sh -c 'node "$REPO/teach/learn/learn.mjs" init --vault "$HOME/vault"'`
+- L1: `run.sh drive "$RUN" L1-init -- sh -c 'node "$REPO/learn/learn/learn.mjs" init --vault "$HOME/vault"'`
   shows exit 0 and `"created":true`. `_final-state.txt` lists `home/vault/.learn/registry.jsonl`
   and `home/.config/learn/vault`.
-- L2: `… L2-lookup-empty -- sh -c 'node "$REPO/teach/learn/learn.mjs" concept lookup recursion'` returns `"candidates":[]`.
-  `… L2-add -- sh -c 'node "$REPO/teach/learn/learn.mjs" concept add --slug recursion --definition "A function defined in terms of itself"'` exits 0 and echoes the row.
+- L2: `… L2-lookup-empty -- sh -c 'node "$REPO/learn/learn/learn.mjs" concept lookup recursion'` returns `"candidates":[]`.
+  `… L2-add -- sh -c 'node "$REPO/learn/learn/learn.mjs" concept add --slug recursion --definition "A function defined in terms of itself"'` exits 0 and echoes the row.
   `… L2-lookup -- …concept lookup recursion` returns one candidate with `"match":"slug"`.
-- L3: `… L3-dup -- sh -c 'node "$REPO/teach/learn/learn.mjs" concept add --slug recursion --definition x'`
+- L3: `… L3-dup -- sh -c 'node "$REPO/learn/learn/learn.mjs" concept add --slug recursion --definition x'`
   exits 1, and stdout has `"code":"duplicate_slug"`.
-- L4: `… L4-session -- sh -c 'node "$REPO/teach/learn/learn.mjs" session start --goal "learn recursion" --shape hierarchical'`
+- L4: `… L4-session -- sh -c 'node "$REPO/learn/learn/learn.mjs" session start --goal "learn recursion" --shape hierarchical'`
   returns `"id":"ses_…"`, and `home/vault/.learn/sessions/ses_….json` exists.
 
 ## Gotchas

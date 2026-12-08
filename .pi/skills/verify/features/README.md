@@ -29,7 +29,7 @@ index, then use the matching feature file as the recipe.
 
 | ID | File | Tool | Network |
 | --- | --- | --- | --- |
-| L | [learn.md](learn.md) | `teach/learn/learn.mjs` | no |
+| L | [learn.md](learn.md) | `learn/learn/learn.mjs` | no |
 | S | [sin-think.md](sin-think.md) | `engineer/sin-think/sin-think.mjs` | no |
 | O | [orch.md](orch.md) | `orch/orch.mjs` | no (probes local harness binaries) |
 | J | [linkedin-jobs.md](linkedin-jobs.md) | `career/linkedin-jobs/li.mjs` | yes, anonymous GET |
