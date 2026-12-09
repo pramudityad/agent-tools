@@ -14,5 +14,11 @@
     "evenStart": "20:00",
     "minutes": 90,
     "confirmed": "SDLC D1 2026-09-04"
+  },
+  "Data Wrangling": {
+    "oddStart": "18:30",
+    "evenStart": "20:00",
+    "minutes": 90,
+    "confirmed": "2026-11-20"
   }
 }

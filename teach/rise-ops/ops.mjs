@@ -55,6 +55,7 @@ const COURSES = {
   BI: { dir: 'Business Intelligence Systems', subject: 'Business Intelligence Systems', slot: 105 },
   SDLC: { dir: 'Software Development Life Cycle', subject: 'Software Development Life Cycle', slot: 105 },
   WAD: { dir: 'Web Application Development', subject: 'Web Application Development', slot: 120 },
+  DW: { dir: 'Data Wrangling', subject: 'Data Wrangling', slot: 90 },
 };
 
 /** RISE's own limits, mirrored from the portal bundle — anything else it rejects. */
