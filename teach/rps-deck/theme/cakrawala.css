@@ -29,3 +29,16 @@
 .reveal .slides section .bilingual { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; font-size: .66em; }
 .reveal .slides section .bilingual h2 { font-size: 1.5em; }
 .reveal .slides section .bilingual .translation { border-left: 4px solid var(--teal); padding-left: 20px; }
+
+/* Content images (e.g. diagrams embedded via ![](path)): stay in the slide flow,
+   keep their aspect ratio, never absolute-position over other content. */
+.reveal .slides section img {
+  position: static;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 540px;
+  object-fit: contain;
+  display: block;
+  margin: 0.3em auto 0;
+}
