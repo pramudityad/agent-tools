@@ -1,44 +1,35 @@
-/* Cakrawala theme for rps-deck's reveal.js output (ADR 0010). Palette carried over from the
-   retired Slidev theme. Rules after reveal.js's own CSS win by source order. */
-:root {
-  --navy: #0f2a44; --navy-2: #163a5f; --teal: #0e6e6e; --teal-soft: #dcefed;
-  --amber: #b45309; --amber-soft: #fdf3e3;
-  --bg: #f6f7f9; --card: #ffffff; --ink: #0f172a; --muted: #5a6675; --border: #e2e8f0;
-}
-.reveal { font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--ink); }
-.reveal .slides section {
-  width: 100%; height: 100%; box-sizing: border-box; padding: 2.4rem 3.2rem; background: var(--bg);
-  color: var(--ink); text-align: left; font-size: 26px; overflow: hidden;
-}
-.reveal .slides section h1, .reveal .slides section h2 { color: var(--navy); font-weight: 700; letter-spacing: -0.01em; text-align: left; text-transform: none; }
-.reveal .slides section h2 { font-size: 46px; margin: 0 0 .8em; }
-.reveal .slides section code { background: var(--teal-soft); color: var(--navy-2); border-radius: 6px; padding: 1px 6px; font-size: .9em; }
-.reveal .slides section table { width: 100%; border-collapse: collapse; background: var(--card); margin: 0 0 .6em; font-size: .85em; }
-.reveal .slides section th { background: var(--navy); color: #fff; padding: 8px 12px; text-align: left; }
-.reveal .slides section td { padding: 8px 12px; border-bottom: 1px solid var(--border); text-align: left; }
-.reveal .slides section li { line-height: 1.45; }
-.reveal .slides section.section-divider { background: var(--navy); color: #fff; display: flex; flex-direction: column; justify-content: center; }
-.reveal .slides section.section-divider h1 { color: #fff; font-size: 60px; border-left: 8px solid var(--teal); padding-left: 1.2rem; }
-/* HOLD: the screen stays on this slide during a work block */
-.reveal .slides section.hold { border-top: 10px solid var(--amber); }
-.reveal .slides section.hold::after { content: "TAHAN DI LAYAR"; position: absolute; top: 1rem; right: 1.6rem; font: 600 .7rem ui-monospace, Menlo, monospace; letter-spacing: .12em; color: var(--amber); background: var(--amber-soft); padding: 3px 10px; border-radius: 999px; }
-/* Print pages: one fixed 1280x720 page each */
+/* Cakrawala theme for rps-deck's reveal.js output (ADR 0010). Editorial direction: one large idea per slide,
+   ink on off-white, numbered steps, hairline tables. Chosen over calm and stage in the theme bake-off. */
+:root{--ink:#111418;--muted:#6b7178;--line:#e4e4e0;--accent:#0e6e6e;--hold:#b45309;--paper:#fcfcfa}
+.reveal{font-family:"Source Sans 3",Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--ink)}
+.reveal .slides section{width:100%;height:100%;box-sizing:border-box;padding:72px 110px 60px;background:var(--paper);color:var(--ink);text-align:left;font-size:30px;line-height:1.4;overflow:hidden}
+.reveal .slides section>*{max-width:900px}
+.reveal .slides section h2{font-size:64px;font-weight:800;letter-spacing:-.03em;line-height:1.02;color:var(--ink);margin:0 0 40px;text-transform:none;text-align:left}
+.reveal .slides section p{margin:0 0 18px}
+.reveal .slides section p:last-child:not(:first-of-type){color:var(--muted)}
+.reveal .slides section ol,.reveal .slides section ul{margin:0 0 20px;padding:0;list-style:none}
+.reveal .slides section ol{counter-reset:i}
+.reveal .slides section li{padding:12px 0;border-top:1px solid var(--line);margin:0}
+.reveal .slides section ol>li{counter-increment:i;padding-left:56px;position:relative}
+.reveal .slides section ol>li::before{content:counter(i);position:absolute;left:0;color:var(--accent);font-weight:800}
+.reveal .slides section code{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;background:none;color:var(--accent);font-size:.86em;padding:0}
+.reveal .slides section pre{width:100%;box-shadow:none;margin:0 0 28px;font-size:22px}
+.reveal .slides section pre code{display:block;color:var(--ink);background:#f1f1ec;padding:20px 24px;border-left:4px solid var(--accent);max-height:none}
+.reveal .slides section table{border-collapse:collapse;margin:0 0 24px;font-size:.9em;min-width:60%}
+.reveal .slides section th{font-weight:600;color:var(--muted);border-bottom:1px solid var(--ink);padding:8px 16px 8px 0}
+.reveal .slides section td{padding:10px 16px 10px 0;border-bottom:1px solid var(--line)}
+.reveal .slides section td[align=right]{font-variant-numeric:tabular-nums;font-weight:700}
+.reveal .slides section.section-divider{background:var(--paper);display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:110px}
+.reveal .slides section.section-divider h1{font-size:110px;font-weight:800;letter-spacing:-.04em;line-height:1;color:var(--ink);text-transform:none;text-align:left;margin:0;border-top:8px solid var(--accent);padding-top:28px}
+.reveal .slides section.hold{box-shadow:inset 14px 0 0 var(--hold)}
+.reveal .slides section.hold::after{content:"Stay on this slide";position:absolute;left:110px;bottom:36px;font-size:20px;color:var(--hold);font-weight:600}
 .reveal .slides section.print-page { display: block; position: relative; width: 1280px; height: 720px; page-break-after: always; break-after: page; }
-.reveal .slides section p { margin: 0 0 .6em; }
-/* bilingual: English and Indonesian side by side; the Indonesian column is set off, not smaller */
 .reveal .slides section .bilingual { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; font-size: .66em; }
 .reveal .slides section .bilingual h2 { font-size: 1.5em; }
-.reveal .slides section .bilingual .translation { border-left: 4px solid var(--teal); padding-left: 20px; }
-
-/* Content images (e.g. diagrams embedded via ![](path)): stay in the slide flow,
-   keep their aspect ratio, never absolute-position over other content. */
-.reveal .slides section img {
-  position: static;
-  width: auto;
-  height: auto;
-  max-width: 100%;
-  max-height: 540px;
-  object-fit: contain;
-  display: block;
-  margin: 0.3em auto 0;
-}
+.reveal .slides section img { position: static; width: auto; height: auto; max-width: 100%; max-height: 540px; object-fit: contain; display: block; margin: .3em auto 0; }
+.reveal .slides section.section-divider h1{margin-top:330px}
+.reveal .slides section[data-slide="1"] h1{font-size:104px;font-weight:800;letter-spacing:-.04em;line-height:.98;color:var(--ink);text-transform:none;text-align:left;margin:150px 0 28px}
+.reveal .slides section[data-slide="1"] h1+p{color:var(--accent);font-weight:700}
+.reveal .slides section[data-slide="1"] p:last-child{color:var(--ink);max-width:780px}
+.reveal .slides section pre code{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;font-size:22px;line-height:1.5}
+.reveal .slides section.section-divider h1{margin-top:240px}
