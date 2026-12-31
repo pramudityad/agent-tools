@@ -1201,6 +1201,32 @@ test('motion: a Markdown code block that is not a motion kind is unchanged', () 
   assert.ok(page.includes('<pre><code class="language-mermaid">graph TD'));
 });
 
+test('motion: the Materi handout shows the quiz and steps as text, with no JSON and the answer marked', () => {
+  const konten = [QUIZ, '```steps\n[{"title":"One","body":"a"}]\n```'].join('\n');
+  const source = `---
+course: Test
+session: 1
+topic: Motion
+slot-start: "18:15"
+slot-minutes: 2
+---
+
+### SLIDE 1 · Demo
+**UNIT** — U1 · Motion
+**DUR** 2
+**VISUAL** — v
+**KONTEN**
+${konten}
+**NOTES** \`[min 000 · 18:15]\` Speak.
+`;
+  const materi = renderMateri(source);
+  assert.ok(!materi.includes('```'), 'no code fence in the handout');
+  assert.ok(!materi.includes('"options"'), 'no JSON in the handout');
+  assert.match(materi, /- \*\*B\.\*\* B \(jawaban\)/);
+  assert.match(materi, /\*\*Mengapa:\*\* Because \*\*B\*\*\./);
+  assert.match(materi, /1\. \*\*One\.\*\* a/);
+});
+
 test('motion: the Indonesian deck refuses a slide that holds a motion block', () => {
   const spec = motionSpec(QUIZ);
   const data = { lang: 'id', slides: { 1: { sha: slideSha(spec.slides[0]), title: 'x', konten: 'y' } } };

@@ -71,3 +71,21 @@ export function renderMotionBlock({ lang, body }, { still, inline }) {
   }
   return `<div class="motion story">${data.map((b, i) => `<div ${step(i + 1, 'beat fade-in')}><b class="who">${escapeHtml(b.who)}</b><span class="say">${inline(b.say)}</span></div>`).join('')}</div>`;
 }
+
+const LETTERS = ['A', 'B', 'C', 'D'];
+
+/** One block as plain Markdown for the Materi handout: no JSON, no fragments, answer marked. */
+export function motionMarkdown({ lang, body }) {
+  const data = JSON.parse(body);
+  if (lang === 'quiz') {
+    const opts = data.options.map((text, i) => `- **${LETTERS[i]}.** ${text}${i === data.answer ? ' (jawaban)' : ''}`);
+    return [data.question, '', ...opts, '', `**Mengapa:** ${data.why}`].join('\n');
+  }
+  if (lang === 'steps') return data.map((s, i) => `${i + 1}. **${s.title}.** ${s.body}`).join('\n');
+  return data.map((b) => `**${b.who}:** ${b.say}`).join('\n\n');
+}
+
+/** Replaces every motion fence in a KONTEN text with its handout Markdown. Other text is unchanged. */
+export function motionAsMarkdown(text) {
+  return (text ?? '').replace(FENCE_RE, (_, lang, body) => motionMarkdown({ lang, body }));
+}

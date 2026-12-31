@@ -11,7 +11,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { MOTION_LANGS, motionBlocks, motionBlockErrors, renderMotionBlock } from './motion.mjs';
+import { MOTION_LANGS, motionAsMarkdown, motionBlocks, motionBlockErrors, renderMotionBlock } from './motion.mjs';
 
 // ── spec grammar ──────────────────────────────────────────────────────────────
 
@@ -651,7 +651,7 @@ export function renderMateri(text) {
   for (const slide of spec.slides) {
     out.push(`## ${slide.n} · ${slide.title}`, '');
     if (slide.hold) out.push('*Tahan di layar selama blok kerja.*', '');
-    out.push(slide.kontenMahasiswa || slide.konten, '');
+    out.push(motionAsMarkdown(slide.kontenMahasiswa || slide.konten), '');
   }
   return out.join('\n');
 }
