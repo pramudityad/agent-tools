@@ -50,3 +50,13 @@
 .reveal .slides section .motion.story .beat { display: flex; gap: 22px; align-items: baseline; margin: 0 0 18px; border-top: 0; padding: 0; }
 .reveal .slides section .motion.story .who { min-width: 190px; color: var(--ink); font-size: 32px; }
 .reveal .slides section .motion.story .say { background: #fff; border: 3px solid var(--ink); border-radius: 18px; padding: 12px 20px; }
+
+/* Dense motion slides (ADR 0012): 4 steps or 5+ story beats overflow the 720px slide at the default
+   sizes, so the type steps down once a block has that many items. */
+.reveal .slides section .motion.steps:has(> .step:nth-child(4)) { font-size: 25px; }
+.reveal .slides section .motion.steps:has(> .step:nth-child(4)) > .step { padding: 8px 16px; margin-bottom: 8px; }
+.reveal .slides section .motion.steps:has(> .step:nth-child(4)) h3 { font-size: 27px; }
+.reveal .slides section .motion.story:has(> .beat:nth-child(5)) { font-size: 24px; }
+.reveal .slides section .motion.story:has(> .beat:nth-child(5)) .beat { margin-bottom: 10px; gap: 14px; }
+.reveal .slides section .motion.story:has(> .beat:nth-child(5)) .who { min-width: 150px; font-size: 22px; }
+.reveal .slides section .motion.story:has(> .beat:nth-child(5)) .say { padding: 8px 16px; }
