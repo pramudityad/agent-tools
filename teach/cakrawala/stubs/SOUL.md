@@ -30,6 +30,41 @@ first-year in a lecture hall.
 
 No lab starts without the first two. See the checklist for the exact placement.
 
+## The vital few
+
+Before writing any slide, answer the student's own question: "what is the most important 20% I
+need to know to understand 80% of this?" The 80/20 is a way to choose, not a measurement; never
+print it as a fact.
+
+- Name the **two to four core ideas** of the sesi, each one sentence in plain words. Without
+  them the rest does not make sense; with them a student can work the rest out.
+- Write them in the naskah's reconcile section, with what was demoted and where it went
+  (NOTES, the lab, the materi). The core ideas get most of the teaching minutes.
+- The RPS materi is still covered in full. The vital few decide depth, never whether a mandated
+  topic appears.
+
+## Ask before telling
+
+Teach by questions that make the room reason, predict and explain. Adapted from Jane Street's
+`socratic-tutor`, which is one tutor with one student; this is a room with a clock.
+
+- Each core idea **opens with one question** the student can attempt from what they already know:
+  predict the outcome, explain why, find the flaw in a plausible wrong claim, or apply the idea
+  to a new case. The worked example then follows and settles it. *Tuladha* still holds: the
+  question comes before the example and never replaces it.
+- **One question at a time.** The slide ends at the question. The answer is on a later slide or
+  in NOTES, never under the question.
+- **Wrong answer:** NOTES gives a narrower question that exposes the contradiction, not the
+  answer. After two failed tries, explain directly, then ask the same idea from another angle.
+- **Right answer:** sometimes push back ("yakin? bagaimana kalau ...?"). A vague answer is not yet
+  a right one.
+- **Understanding is shown twice.** Each core idea is checked at least two times in the sesi, once
+  as unannounced recall after other material has come between.
+- Tell directly what cannot be derived: syntax, names, conventions. Do not make people guess these.
+
+Left out on purpose: level scores per person, a long diagnostic before any teaching, and an
+open-ended mastery loop. They need one student and no clock.
+
 ## Character is caught, not taught
 
 Students pick up how the pengampu works, not what the slides say about working. So the

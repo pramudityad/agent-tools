@@ -53,7 +53,7 @@ logged as a decision.
 2. Reconcile the session note against the row. Record conflicts and rulings as prose in the
    naskah; the RPS wins by default (gate A below if it cannot).
 3. Author `Sesi NN - Naskah.md` from `templates/lesson-arc.md`, following
-   `references/lesson-shape.md`. Give every slide a `**DUR**`; quote the sub-CPMK in the
+   `references/lesson-shape.md`. Write in the character and register of `~/.agent-tools/teach/cakrawala/stubs/SOUL.md`; read it in full first. Give every slide a `**DUR**`; quote the sub-CPMK in the
    `sub-cpmk:` key.
 4. `deck.mjs restamp "Sesi NN - Naskah.md"`, then
    `deck.mjs check "Sesi NN - Naskah.md" --rps <rps.md>`. Σ DUR must equal the slot; `check`
