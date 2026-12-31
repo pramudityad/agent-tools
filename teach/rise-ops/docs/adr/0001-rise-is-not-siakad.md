@@ -2,6 +2,8 @@
 
 **Status:** accepted · 2026-09-12 · amended 2026-10-18 (see ADR 0007)
 
+**Amendment 2026-12-31:** SEVIMA is no longer the academic record. Track is. See ADR 0008.
+
 ## Context
 
 The obvious reading of "build me a grading agent" is: find the grade endpoint in the portal

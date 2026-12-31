@@ -9,13 +9,18 @@ covers only what is specific to talking to the portal.
 **RISE**:
 The LMS at `rise.cakrawala.ac.id`, API at `api-pmb.cakrawala.ac.id/api`. Holds sessions,
 materials, attendance, tasks, discussion.
-_Avoid_: SIAKAD, portal — see below, they are a different system.
+_Avoid_: portal on its own. Track is a separate app, see below.
 
-**SIAKAD**:
-`siakad.cakrawala.ac.id`, a SEVIMA product behind `sso.sevima.com`. Holds the academic
-record and nilai akhir. **This tool never touches it** and has no credentials for it.
-_Avoid_: using it as a synonym for RISE. Conflating the two is how a grade gets written
-into a system nobody grades from.
+**Track**:
+`track.cakrawala.ac.id`, the university's academic record: nilai akhir, grade, lulus, lock
+and announcement. Same API host, cookie and `lecture_class_id` as RISE. This tool **only
+reads** it (ADR 0008).
+_Avoid_: SIAKAD or SEVIMA for the current record. That platform is no longer active.
+
+**Komposisi nilai**:
+A class's weighted grade components in Track (UTS, UAS, tugas individu, tugas kelompok,
+kehadiran) and the RISE items mapped to each. Weights differ per class.
+_Avoid_: bobot RPS as the source of weights. `recap` reads Track.
 
 **Roll source**:
 Independent evidence of who attended — a Zoom usage export, or a name you supply. QR scans
@@ -51,11 +56,11 @@ _Avoid_: done (ambiguous between drafted, approved and posted).
 
 **Recap**:
 The read-only final table from `rise-ops recap <class>`, built live from RISE task scores
-and attendance — never from the ledger, so nothing can drift. Written to
-`~/.config/cakrawala/grades/<CLASS>-recap.csv`; the lecturer types it into SEVIMA by hand.
-The recap computes a weighted proposal, but nilai akhir itself is still out of scope (ADR
-0001, 0007).
-_Avoid_: nilai akhir (the recap proposes; SEVIMA records).
+and attendance, weighted by the class's komposisi nilai, with Track's final and the
+difference (`selisih`) beside it. Never built from the ledger. Written to
+`~/.config/cakrawala/grades/<CLASS>-recap.csv`. It is a proposal: the lecturer enters nilai
+akhir in Track (ADR 0008).
+_Avoid_: nilai akhir (the recap proposes; Track records).
 
 ## Auth
 
@@ -90,9 +95,13 @@ Week note's stated duration — it says 150 for every course and is wrong for al
 
 ## Things that look like data and are not
 
-- **`percentage_attendance`** on the roster endpoint is `0` for every student. RISE never
-  populates it. Compute the percentage from per-sesi marks instead.
-- **`is_grade_locked`** is returned on lecture-classes and read by nothing in the SPA.
+- **`percentage_attendance`** on the roster endpoint is `0` for every student. Compute the
+  percentage from per-sesi marks. The field of the same name on Track's grade endpoint is
+  populated.
+- **`is_grade_locked`** on lecture-classes is read by nothing in the RISE SPA. The lock and
+  announcement state that `nilai` reports comes from Track's grade endpoint.
+- **A blank component score** is not a 0. Track counts it as 0 in the final, but nothing was
+  entered.
 - **`attendance_deadline`** is advisory. `PATCH` was verified to accept a correction a full
   day past it, which is what makes the backlog closable at all.
 

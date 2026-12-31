@@ -24,6 +24,12 @@ import {
   slugify,
   finalGrade,
   recapCategory,
+  parseComposition,
+  weightsOf,
+  analyseGrade,
+  renderNilai,
+  feedbackOf,
+  renderFeedback,
 } from './ops.mjs';
 
 let passed = 0;
@@ -449,32 +455,41 @@ test('slugify makes a filesystem-safe folder name from a student name', () => {
 });
 
 // ── recap / finalGrade (ADR 0007) ─────────────────────────────────────────────
-// Weights are the constant 25/25/20/20/10 (UTS / UAS / tugas individu / tugas kelompok /
-// kehadiran), shared by all three RPS. Caps are flagged in `catatan`, never applied.
+// Weights come from the class's Track komposisi (ADR 0008). Caps are flagged, never applied.
+
+const W = { uts: 25, uas: 25, tugasIndividu: 20, tugasKelompok: 20, kehadiran: 10 };
 
 test('finalGrade: a normal student with no flags', () => {
-  const g = finalGrade({ tugasIndividu: 80, tugasKelompok: 70, uts: 90, uas: 100, kehadiran: 100 });
-  // 80*.20 + 70*.20 + 90*.25 + 100*.25 + 100*.10 = 16+14+22.5+25+10 = 87.5
+  const g = finalGrade({ tugasIndividu: 80, tugasKelompok: 70, uts: 90, uas: 100, kehadiran: 100 }, W);
   assert.equal(g.final, 87.5);
   assert.deepEqual(g.catatan, []);
 });
 
+test('finalGrade: the same scores give a different final under another class composition', () => {
+  const scores = { tugasIndividu: 80, tugasKelompok: 70, uts: 90, uas: 100, kehadiran: 100 };
+  const wad = { uts: 30, uas: 40, tugasIndividu: 10, tugasKelompok: 10, kehadiran: 10 };
+  assert.equal(finalGrade(scores, wad).final, 92);
+});
+
+test('finalGrade: refuses to run without weights', () => {
+  assert.throws(() => finalGrade({ uts: 80 }), (e) => e.code === 'bad_input');
+});
+
 test('finalGrade: attendance under the 75% RPS gate is flagged, not applied', () => {
-  const g = finalGrade({ tugasIndividu: 80, tugasKelompok: 80, uts: 80, uas: 80, kehadiran: 60 });
-  // 80*.20 + 80*.20 + 80*.25 + 80*.25 + 60*.10 = 78
+  const g = finalGrade({ tugasIndividu: 80, tugasKelompok: 80, uts: 80, uas: 80, kehadiran: 60 }, W);
   assert.equal(g.final, 78);
   assert.equal(g.catatan.length, 1);
   assert.match(g.catatan[0], /kehadiran.*75/i);
 });
 
 test('finalGrade: a missing UAS scores 0 for it and is flagged', () => {
-  const g = finalGrade({ tugasIndividu: 80, tugasKelompok: 80, uts: 80, uas: 0, kehadiran: 100 });
+  const g = finalGrade({ tugasIndividu: 80, tugasKelompok: 80, uts: 80, uas: 0, kehadiran: 100 }, W);
   assert.equal(g.final, 62);
   assert.ok(g.catatan.some((c) => /UAS/i.test(c)));
 });
 
 test('finalGrade: UAS under 50 is flagged alongside everything else', () => {
-  const g = finalGrade({ tugasIndividu: 60, tugasKelompok: 60, uts: 60, uas: 40, kehadiran: 50 });
+  const g = finalGrade({ tugasIndividu: 60, tugasKelompok: 60, uts: 60, uas: 40, kehadiran: 50 }, W);
   assert.equal(g.final, 54);
   assert.equal(g.catatan.length, 2); // kehadiran < 75 and UAS < 50
   assert.ok(g.catatan.some((c) => /UAS.*50/i.test(c)));
@@ -486,6 +501,109 @@ test('recapCategory: sesi wins over title, then kelompok, then individual', () =
   assert.equal(recapCategory(3, 'Sesi 3 - Tugas Kelompok'), 'tugasKelompok');
   assert.equal(recapCategory(3, 'Sesi 3 - Tugas Individu'), 'tugasIndividu');
   assert.equal(recapCategory(12, ''), 'tugasIndividu');
+});
+
+// ── Track komposisi and nilai (ADR 0008) ──────────────────────────────────────
+
+const comp = (id, grade_component_name, percentage, is_attendance_component = false) =>
+  ({ id, grade_component_name, percentage, is_attendance_component });
+const COMPOSITION = [
+  comp('c1', 'Ujian Tengah Semester', 30),
+  comp('c2', 'Ujian Akhir Semester', 40),
+  comp('c3', 'TUGAS INDIVIDU', 10),
+  comp('c4', 'TUGAS KELOMPOK', 10),
+  comp('c5', 'KEHADIRAN', 10, true),
+];
+
+test('parseComposition categorises components into weights', () => {
+  assert.deepEqual(weightsOf(parseComposition(COMPOSITION)), { uts: 30, uas: 40, tugasIndividu: 10, tugasKelompok: 10, kehadiran: 10 });
+});
+
+test('parseComposition refuses an unknown component, naming it', () => {
+  const bad = [...COMPOSITION.slice(1), comp('c1', 'Kuis Dadakan', 30)];
+  assert.throws(() => parseComposition(bad), (e) => e.code === 'bad_input' && /Kuis Dadakan/.test(e.message));
+});
+
+test('parseComposition refuses a duplicate category and a total other than 100', () => {
+  assert.throws(() => parseComposition([...COMPOSITION, comp('c6', 'UTS', 0)]), /two uts.*UTS/);
+  assert.throws(() => parseComposition(COMPOSITION.slice(1)), (e) => e.code === 'bad_input' && /70%/.test(e.message));
+  assert.throws(() => parseComposition([]), (e) => e.code === 'bad_input');
+});
+
+const score = (id, value, source = 'auto') => ({ grade_composition_class_id: id, score: value, source });
+const trackRow = (nim, user_name, scores) =>
+  ({ user_data_id: nim, user_nim: nim, user_name, scores, final_score: 10, letter_grade: 'E', is_passed: false });
+const GRADE = {
+  is_grade_locked: false,
+  is_grade_announced: false,
+  total_items: 2,
+  compositions: COMPOSITION,
+  data: [
+    trackRow('900001', 'CONTOH SATU', [score('c1', 0, 'manual'), score('c3', 85), score('c5', 100)]),
+    trackRow('900002', 'CONTOH DUA', [score('c5', 100)]),
+  ],
+};
+const task = (source_id) => ({ source_type: 'task', source_id, source_label: `Tugas ${source_id}`, weight: 1 });
+const MAPPINGS = { c3: [task('t1'), task('t2')], c4: [task('t1')] };
+
+test('analyseGrade keeps a blank apart from a 0 and marks manual scores', () => {
+  const lines = renderNilai(analyseGrade(GRADE, MAPPINGS));
+  assert.ok(lines.includes('900001  CONTOH SATU  0M  -  85  -  100  10  E  tidak'), lines.join('\n'));
+});
+
+test('analyseGrade warns about unmapped components, double-mapped tasks and all-blank students', () => {
+  const a = analyseGrade(GRADE, MAPPINGS);
+  assert.deepEqual(a.warnings.unmapped, ['Ujian Tengah Semester', 'Ujian Akhir Semester']);
+  assert.deepEqual(a.warnings.doubleMapped, [{ label: 'Tugas t1', components: ['TUGAS INDIVIDU', 'TUGAS KELOMPOK'] }]);
+  assert.deepEqual(a.warnings.allBlank, ['900002']);
+  assert.deepEqual(a.composition.map((c) => c.tasks), [0, 0, 2, 1, 0]);
+});
+
+test('analyseGrade refuses a truncated class', () => {
+  assert.throws(() => analyseGrade({ ...GRADE, total_items: 3 }, MAPPINGS), /2 of 3/);
+});
+
+// ── feedback dosen ────────────────────────────────────────────────────────────
+
+const FB_SUMMARY = {
+  submitted_count: 2,
+  participant_count: 25,
+  questions: [
+    { type: 'rating', content: '<p>Seberapa paham kamu?</p>', answered_count: 2,
+      rating_distribution: [{ value: 1, count: 0 }, { value: 2, count: 0 }, { value: 3, count: 0 }, { value: 4, count: 1 }, { value: 5, count: 1 }] },
+    { type: 'free_text', content: '<p>Apa yang belum jelas?</p>', answered_count: 2, texts: ['Contoh teks satu', 'Contoh teks dua'], texts_total: 3 },
+    { type: 'single_choice', content: '<p>Seberapa interaktif?</p>', answered_count: 2,
+      options: [{ label: '(1) pasif', count: 0 }, { label: '(2) cukup', count: 2 }] },
+  ],
+};
+const FB_ROW = { session_number: 4, lecture_schedule_id: 'x', submitted_count: 2, participant_count: 25 };
+
+test('feedbackOf strips html, averages the rating and keeps choice counts', () => {
+  const rep = feedbackOf(FB_ROW, FB_SUMMARY);
+  const [rating, text, choice] = rep.questions;
+  assert.equal(rating.content, 'Seberapa paham kamu?');
+  assert.equal(rating.avg, 4.5);
+  assert.deepEqual(rating.dist, [0, 0, 0, 1, 1]);
+  assert.equal(text.textsTotal, 3);
+  assert.deepEqual(choice.options, [{ label: '(1) pasif', count: 0 }, { label: '(2) cukup', count: 2 }]);
+});
+
+test('feedbackOf reports a rating with no answers as no average, not 0', () => {
+  const rep = feedbackOf(FB_ROW, { ...FB_SUMMARY, questions: [{ type: 'rating', content: 'q', answered_count: 0, rating_distribution: [] }] });
+  assert.equal(rep.questions[0].avg, null);
+});
+
+test('renderFeedback expands responding sesi and lists the empty ones once', () => {
+  const klass = { alias: 'WAD', subject: 'Web Application Development', name: 'WAD09' };
+  const rows = [FB_ROW, { ...FB_ROW, session_number: 5, submitted_count: 0 }];
+  const lines = renderFeedback(klass, rows, [feedbackOf(FB_ROW, FB_SUMMARY)]);
+  assert.ok(lines.includes('Sesi 4 · 2/25 mahasiswa mengisi'), lines.join('\n'));
+  assert.ok(lines.includes('    rata-rata 4.50 dari 2 · 1:0 2:0 3:0 4:1 5:1'));
+  assert.ok(lines.includes('    … 1 lagi tidak ditampilkan'));
+  assert.ok(lines.includes('    2 × (2) cukup'));
+  assert.ok(lines.includes('1 dari 2 sesi sudah ada respons.'));
+  assert.ok(lines.includes('Belum ada respons: sesi 5.'));
+  assert.ok(!lines.some((l) => l.startsWith('Sesi 5 ·')));
 });
 
 // ── summary ───────────────────────────────────────────────────────────────────

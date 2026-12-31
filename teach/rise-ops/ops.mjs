@@ -2,11 +2,10 @@
 // @ts-check
 // rise-ops — run and record a Cakrawala sesi against the RISE portal.
 //
-// RISE is the LMS. It is NOT the academic record: nilai akhir lives in SEVIMA SIAKAD
-// (siakad.cakrawala.ac.id → sso.sevima.com), a separate system with separate auth, and
-// RISE exposes no final-grade surface at all (ADR 0001). Task-level scores ARE written
-// here (ADR 0006); `recap` only proposes a weighted final (ADR 0007) and SEVIMA is typed
-// by hand — nilai akhir itself stays out of scope.
+// RISE is the LMS. The academic record is Track (track.cakrawala.ac.id), which shares
+// RISE's API host, cookie and lecture_class_id. This tool only READS Track: `nilai` shows
+// it and `recap` compares against it. Writing nilai akhir, locking and announcing stay with
+// the lecturer in Track (ADR 0008). Task-level scores ARE written here (ADR 0006).
 //
 // Two rules this tool will not bend:
 //   · No roll, no write. Unmarked attendance is never guessed (ADR 0003).
@@ -662,26 +661,157 @@ export function attendancePercent(perSession, userDataId) {
   return { counted, total: perSession.length, percent: (counted / perSession.length) * 100 };
 }
 
-/**
- * The weighted final-grade proposal behind `recap` (ADR 0007).
- *
- * Weights are the constant 25/25/20/20/10 — UTS / UAS / tugas individu / tugas kelompok /
- * kehadiran — shared by all three RPS. Every input is already a 0–100 number: tugas columns
- * are per-category averages with a missing submission counted as 0, kehadiran is the
- * attendancePercent figure. RPS caps (kehadiran < 75% blocks UAS, remediation maks 60, UAS
- * < 50, susulan maks 80) are FLAGGED in `catatan` and never applied here — deciding them is
- * the lecturer's, after the defense.
- */
-export const GRADE_WEIGHTS = { uts: 0.25, uas: 0.25, tugasIndividu: 0.2, tugasKelompok: 0.2, kehadiran: 0.1 };
+// ── komposisi nilai (ADR 0008) ────────────────────────────────────────────────
 
-export function finalGrade({ tugasIndividu = 0, tugasKelompok = 0, uts = 0, uas = 0, kehadiran = 0 }) {
+/** Track component name → category. Attendance is decided by its flag, not by name. */
+const COMPONENT_CATEGORY = {
+  'ujian tengah semester': 'uts',
+  uts: 'uts',
+  'ujian akhir semester': 'uas',
+  uas: 'uas',
+  'tugas individu': 'tugasIndividu',
+  'tugas kelompok': 'tugasKelompok',
+};
+
+/** Track's `compositions` → categorised weights. Refuses anything it would have to guess. */
+export function parseComposition(compositions) {
+  if (!compositions?.length) fail('bad_input', 'Track has no komposisi nilai for this class — set it in Track first');
+  const seen = new Map();
+  const parsed = compositions.map((c) => {
+    const name = String(c.grade_component_name ?? '').trim();
+    const category = c.is_attendance_component ? 'kehadiran' : COMPONENT_CATEGORY[name.toLowerCase()];
+    if (!category) fail('bad_input', `unknown grade component "${name}" — no weight is guessed`);
+    if (seen.has(category)) fail('bad_input', `two ${category} components: "${seen.get(category)}" and "${name}"`);
+    seen.set(category, name);
+    const percentage = c.percentage == null ? NaN : Number(c.percentage);
+    if (!(percentage >= 0)) fail('bad_input', `grade component "${name}" has no usable percentage`);
+    return { id: c.id, name, percentage, category };
+  });
+  const total = parsed.reduce((sum, c) => sum + c.percentage, 0);
+  if (Math.abs(total - 100) > 1e-6) {
+    fail('bad_input', `komposisi totals ${total}%, not 100%: ${parsed.map((c) => `${c.name} ${c.percentage}%`).join(', ')}`);
+  }
+  return parsed;
+}
+
+/** category → percentage, the shape `finalGrade` takes. */
+export const weightsOf = (composition) => Object.fromEntries(composition.map((c) => [c.category, c.percentage]));
+
+/**
+ * The weighted final-grade proposal behind `recap` (ADR 0007, weights per ADR 0008).
+ *
+ * Every input is a 0–100 number: tugas columns are per-category averages with a missing
+ * submission counted as 0, kehadiran is the attendancePercent figure. A category the class
+ * composition lacks weighs nothing. RPS caps (kehadiran < 75% blocks UAS, remediation maks
+ * 60, UAS < 50, susulan maks 80) are FLAGGED in `catatan` and never applied here.
+ */
+export function finalGrade({ tugasIndividu = 0, tugasKelompok = 0, uts = 0, uas = 0, kehadiran = 0 }, weights) {
+  if (!weights) fail('bad_input', 'finalGrade needs the class weights from Track');
   const num = (x) => (Number.isFinite(Number(x)) ? Number(x) : 0);
-  const [ti, tk, u1, u2, kh] = [tugasIndividu, tugasKelompok, uts, uas, kehadiran].map(num);
-  const final = ti * GRADE_WEIGHTS.tugasIndividu + tk * GRADE_WEIGHTS.tugasKelompok + u1 * GRADE_WEIGHTS.uts + u2 * GRADE_WEIGHTS.uas + kh * GRADE_WEIGHTS.kehadiran;
+  const scores = { tugasIndividu, tugasKelompok, uts, uas, kehadiran };
+  const final = Object.entries(scores).reduce((sum, [k, v]) => sum + (num(v) * (weights[k] ?? 0)) / 100, 0);
   const catatan = [];
-  if (kh < AT_RISK_PCT) catatan.push(`kehadiran ${kh.toFixed(0)}% < ${AT_RISK_PCT}% (blokir UAS per RPS)`);
-  if (u2 < 50) catatan.push(`UAS ${u2.toFixed(0)} < 50 (remediasi maks 60 per RPS)`);
+  if (num(kehadiran) < AT_RISK_PCT) catatan.push(`kehadiran ${num(kehadiran).toFixed(0)}% < ${AT_RISK_PCT}% (blokir UAS per RPS)`);
+  if (num(uas) < 50) catatan.push(`UAS ${num(uas).toFixed(0)} < 50 (remediasi maks 60 per RPS)`);
   return { final, catatan };
+}
+
+/** Track sends unrounded floats (79.35799999999999); its own UI shows two decimals. */
+const round2 = (n) => (n == null ? null : Math.round(n * 100) / 100);
+
+/** The grade rows, refusing a truncated page: a partial class reads like a whole one. */
+export function gradeRows(grade) {
+  const rows = grade.data ?? [];
+  if (grade.total_items > rows.length) {
+    fail('http_error', `Track returned ${rows.length} of ${grade.total_items} students — refusing a partial table`);
+  }
+  return rows;
+}
+
+/**
+ * What Track holds for a class. `mappings` is composition id → the RISE items feeding it.
+ * A blank score stays null: Track counts it as 0 in the final, but it is not a 0.
+ */
+export function analyseGrade(grade, mappings) {
+  const rows = gradeRows(grade);
+  const composition = parseComposition(grade.compositions).map((c) => ({
+    ...c,
+    mappings: mappings[c.id] ?? [],
+    tasks: (mappings[c.id] ?? []).filter((m) => m.source_type === 'task').length,
+  }));
+
+  const students = rows.map((r) => ({
+    nim: r.user_nim,
+    name: r.user_name,
+    scores: composition.map((c) => {
+      const hit = (r.scores ?? []).find((s) => s.grade_composition_class_id === c.id);
+      return { score: hit?.score ?? null, manual: hit?.source === 'manual' };
+    }),
+    final: round2(r.final_score),
+    letter: r.letter_grade || null,
+    passed: r.is_passed ?? null,
+  }));
+
+  const taskUse = new Map();
+  for (const c of composition) {
+    for (const m of c.mappings.filter((x) => x.source_type === 'task')) {
+      const use = taskUse.get(m.source_id) ?? { label: m.source_label, components: new Set() };
+      use.components.add(c.name);
+      taskUse.set(m.source_id, use);
+    }
+  }
+
+  const graded = composition.map((c, i) => [c, i]).filter(([c]) => c.category !== 'kehadiran');
+
+  return {
+    locked: Boolean(grade.is_grade_locked),
+    lockedAt: grade.grade_locked_at ?? null,
+    announced: Boolean(grade.is_grade_announced),
+    announcedAt: grade.grade_announced_at ?? null,
+    composition,
+    students,
+    warnings: {
+      unmapped: graded.filter(([c]) => !c.mappings.length).map(([c]) => c.name),
+      doubleMapped: [...taskUse.values()]
+        .filter((u) => u.components.size > 1)
+        .map((u) => ({ label: u.label, components: [...u.components] })),
+      allBlank: students
+        .filter((s) => graded.length && graded.every(([, i]) => s.scores[i].score === null))
+        .map((s) => s.nim),
+    },
+  };
+}
+
+/** The `nilai` report as lines. */
+export function renderNilai(a) {
+  const dash = (v) => v ?? '-';
+  const state = (on, at, word) => (on ? `${word}${at ? ` ${at}` : ''}` : `belum ${word}`);
+  const lines = [
+    `Status: ${state(a.locked, a.lockedAt, 'terkunci')} · ${state(a.announced, a.announcedAt, 'diumumkan')}`,
+    '',
+    'Komposisi:',
+    ...a.composition.map((c) => `  ${c.name} ${c.percentage}% · ${c.tasks} tugas RISE`),
+    '',
+    ['nim', 'nama', ...a.composition.map((c) => c.name), 'akhir', 'huruf', 'status'].join('  '),
+    ...a.students.map((s) => [
+      s.nim,
+      s.name,
+      ...s.scores.map((x) => (x.score === null ? '-' : `${x.score}${x.manual ? 'M' : ''}`)),
+      dash(s.final),
+      dash(s.letter),
+      s.passed === null ? '-' : s.passed ? 'lulus' : 'tidak',
+    ].join('  ')),
+    '',
+    'M = diisi manual · - = kosong (Track menghitungnya 0)',
+  ];
+  const { unmapped, doubleMapped, allBlank } = a.warnings;
+  const warnings = [
+    ...(unmapped.length ? [`tanpa mapping RISE: ${unmapped.join(', ')}`] : []),
+    ...doubleMapped.map((d) => `tugas "${d.label}" masuk ke lebih dari satu komponen: ${d.components.join(', ')}`),
+    ...(allBlank.length ? [`semua komponen non-kehadiran kosong: ${allBlank.join(', ')}`] : []),
+  ];
+  if (warnings.length) lines.push('', 'Peringatan:', ...warnings.map((w) => `  ⚠ ${w}`));
+  return lines;
 }
 
 /**
@@ -1058,6 +1188,103 @@ const flagValue = (flags, name) => {
   return i >= 0 ? flags[i + 1] : undefined;
 };
 
+// ── Track, read-only (ADR 0008) ───────────────────────────────────────────────
+
+const trackGrade = (classId) => api('GET', `/v1/lecture-class/${classId}/grade?page=1&page_size=200`);
+
+commands.nilai = async (alias) => {
+  const cached = await cache();
+  const klass = resolveClass(cached, alias);
+  const grade = await trackGrade(klass.id);
+  const mappings = {};
+  for (const c of grade.compositions ?? []) {
+    mappings[c.id] = (await api('GET', `/v1/lecture-class/${klass.id}/grade-composition-class/${c.id}/mappings`)) ?? [];
+  }
+  const report = renderNilai(analyseGrade(grade, mappings));
+  say(`${klass.alias} — ${klass.subject} (${klass.name})`);
+  for (const line of report) say(line);
+};
+
+// ── feedback dosen (ADR 0008 read path) ───────────────────────────────────────
+
+const stripHtml = (v) => String(v ?? '').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim();
+
+/** One sesi's session-feedback summary → the answers the report prints. Anonymous by design: Track sends no names. */
+export function feedbackOf(row, summary) {
+  const questions = (summary.questions ?? [])
+    .filter((q) => !q.is_deleted)
+    .map((q) => {
+      const base = { type: q.type, content: stripHtml(q.content), answered: q.answered_count ?? 0 };
+      if (q.type === 'rating') {
+        const dist = q.rating_distribution ?? [];
+        const total = dist.reduce((sum, d) => sum + d.count, 0);
+        const avg = total ? dist.reduce((sum, d) => sum + d.value * d.count, 0) / total : null;
+        return { ...base, avg, dist: dist.map((d) => d.count) };
+      }
+      if (q.type === 'free_text') {
+        const texts = (q.texts ?? []).map(stripHtml);
+        return { ...base, texts, textsTotal: q.texts_total ?? texts.length };
+      }
+      return { ...base, options: (q.options ?? []).map((o) => ({ label: stripHtml(o.label), count: o.count ?? 0 })) };
+    });
+  return {
+    n: row.session_number,
+    submitted: summary.submitted_count ?? row.submitted_count ?? 0,
+    of: summary.participant_count ?? row.participant_count ?? 0,
+    questions,
+  };
+}
+
+/** The feedback report as lines. Sesi without any response are listed once, not expanded. */
+export function renderFeedback(klass, rows, reports) {
+  const byN = new Map(reports.map((r) => [r.n, r]));
+  const lines = [`${klass.alias} — ${klass.subject} (${klass.name}) · feedback dosen dari mahasiswa`, ''];
+  for (const row of rows) {
+    const rep = byN.get(row.session_number);
+    if (!rep || !rep.submitted) continue;
+    lines.push(`Sesi ${row.session_number} · ${rep.submitted}/${rep.of} mahasiswa mengisi`);
+    for (const q of rep.questions) {
+      if (q.type === 'rating') {
+        const dist = q.dist.map((n, i) => `${i + 1}:${n}`).join(' ');
+        lines.push(`  ${q.content}`);
+        lines.push(`    rata-rata ${q.avg === null ? '-' : q.avg.toFixed(2)} dari ${q.answered} · ${dist}`);
+      } else if (q.type === 'free_text') {
+        lines.push(`  ${q.content}`);
+        for (const t of q.texts) lines.push(`    - ${t}`);
+        if (q.textsTotal > q.texts.length) lines.push(`    … ${q.textsTotal - q.texts.length} lagi tidak ditampilkan`);
+      } else {
+        lines.push(`  ${q.content}`);
+        for (const o of q.options.filter((x) => x.count > 0)) lines.push(`    ${o.count} × ${o.label}`);
+      }
+    }
+    lines.push('');
+  }
+  const answered = rows.filter((r) => r.submitted_count > 0).length;
+  const empty = rows.filter((r) => !r.submitted_count).map((r) => r.session_number);
+  lines.push(`${answered} dari ${rows.length} sesi sudah ada respons.`);
+  if (empty.length) lines.push(`Belum ada respons: sesi ${empty.join(', ')}.`);
+  lines.push('Respons anonim: Track tidak mencantumkan nama mahasiswa.');
+  return lines;
+}
+
+commands.feedback = async (alias, ...rest) => {
+  const cached = await cache();
+  const klass = resolveClass(cached, alias);
+  const only = flagValue(rest, '--sesi');
+  const page = await api('GET', `/v1/lecturer/lecture-class/${klass.id}/session-feedback/sessions?page=1&page_size=50&order_by=date&sort=asc`);
+  const rows = page.data ?? [];
+  if (page.total_items > rows.length) fail('http_error', `Track returned ${rows.length} of ${page.total_items} sesi — refusing a partial report`);
+  const picked = only === undefined ? rows : rows.filter((r) => r.session_number === Number(only));
+  if (only !== undefined && !picked.length) fail('not_found', `${klass.alias} has no sesi ${only}`);
+  const reports = [];
+  for (const row of picked) {
+    if (!row.submitted_count && only === undefined) continue;
+    const summary = await api('GET', `/v1/lecturer/lecture-class/${klass.id}/session-feedback/sessions/${row.lecture_schedule_id}/summary`);
+    reports.push(feedbackOf(row, summary));
+  }
+  for (const line of renderFeedback(klass, picked, reports)) say(line);
+};
+
 // ── recap (ADR 0007) ──────────────────────────────────────────────────────────
 
 /**
@@ -1079,6 +1306,10 @@ export { recapCategory };
 commands.recap = async (alias) => {
   const cached = await cache();
   const klass = resolveClass(cached, alias);
+  const grade = await trackGrade(klass.id);
+  const composition = parseComposition(grade.compositions);
+  const weights = weightsOf(composition);
+  const trackFinal = new Map(gradeRows(grade).map((r) => [r.user_data_id, round2(r.final_score)]));
   const index = await taskIndex(klass.id);
 
   // The mapping table comes first, before any score: if a task lands in the wrong
@@ -1111,7 +1342,7 @@ commands.recap = async (alias) => {
 
   const { perSession } = await attendanceHistory(klass);
 
-  const header = ['nim', 'nama', 'tugas_individu', 'tugas_kelompok', 'uts', 'uas', 'kehadiran', 'final', 'catatan'];
+  const header = ['nim', 'nama', 'tugas_individu', 'tugas_kelompok', 'uts', 'uas', 'kehadiran', 'final', 'catatan', 'track', 'selisih'];
   const rows = klass.roster.map((r) => {
     const s = scores.get(r.user_data_id);
     const avg = (arr) => (arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0);
@@ -1122,7 +1353,10 @@ commands.recap = async (alias) => {
       uts: avg(s.uts),
       uas: avg(s.uas),
       kehadiran: percent,
-    });
+    }, weights);
+    const round1 = (n) => Math.round(n * 10) / 10;
+    const final = round1(g.final);
+    const track = trackFinal.get(r.user_data_id) ?? null;
     return {
       nim: r.user_nim,
       nama: r.user_name,
@@ -1131,28 +1365,32 @@ commands.recap = async (alias) => {
       uts: avg(s.uts),
       uas: avg(s.uas),
       kehadiran: Math.round(percent),
-      final: Math.round(g.final * 10) / 10,
+      final,
       catatan: g.catatan.join('; '),
+      // Blank, not 0, when Track has no final for this student.
+      track: track ?? '',
+      selisih: track === null ? '' : round1(final - track),
     };
   });
 
   say(`  ${header.join('  ')}`);
   for (const r of rows) {
-    say(`  ${r.nim}  ${r.nama}  ${r.tugasIndividu.toFixed(0)}  ${r.tugasKelompok.toFixed(0)}  ${r.uts.toFixed(0)}  ${r.uas.toFixed(0)}  ${r.kehadiran}%  ${r.final}  ${r.catatan}`);
+    say(`  ${r.nim}  ${r.nama}  ${r.tugasIndividu.toFixed(0)}  ${r.tugasKelompok.toFixed(0)}  ${r.uts.toFixed(0)}  ${r.uas.toFixed(0)}  ${r.kehadiran}%  ${r.final}  ${r.catatan}  ${r.track}  ${r.selisih}`);
   }
-  say(`\nbobot: 25/25/20/20/10 (UTS / UAS / tugas individu / tugas kelompok / kehadiran). catatan flags RPS caps, it does not apply them.`);
+  say(`\nbobot (Track): ${composition.map((c) => `${c.name} ${c.percentage}%`).join(' / ')}. catatan flags RPS caps, it does not apply them.`);
+  say('track = nilai akhir di Track, selisih = final recap dikurangi track.');
 
   mkdirSync(GRADE_DIR, { recursive: true });
   const out = join(GRADE_DIR, `${klass.alias}-recap.csv`);
   const csv = [
     header.join(','),
     ...rows.map((r) =>
-      [r.nim, r.nama, r.tugasIndividu, r.tugasKelompok, r.uts, r.uas, r.kehadiran, r.final, `"${r.catatan}"`].join(','),
+      [r.nim, r.nama, r.tugasIndividu, r.tugasKelompok, r.uts, r.uas, r.kehadiran, r.final, `"${r.catatan}"`, r.track, r.selisih].join(','),
     ),
     '',
   ].join('\n');
   writeFileSync(out, csv);
-  say(`wrote ${out} — SEVIMA is typed by hand from this; nilai akhir stays out of scope (ADR 0001).`);
+  say(`wrote ${out} — a proposal only; the lecturer enters, locks and announces nilai akhir in Track (ADR 0008).`);
 };
 
 /** RISE rejects a start_date before today, so "today" is the only safe default. */
@@ -1490,7 +1728,9 @@ const USAGE = `rise-ops — run and record a Cakrawala sesi
   tugas grade <class> <task-id> <user-data-id>
     --score N [--feedback "…"] [--force]              write a grade; refuses to overwrite one without --force
 
-  recap <class>                        read-only final-grade proposal from RISE (ADR 0007)
+  nilai <class>                        read-only nilai akhir, komposisi and warnings from Track
+  feedback <class> [--sesi N]           read-only lecturer feedback from students, anonymous
+  recap <class>                        read-only final-grade proposal, compared with Track
 
 class is one of ${Object.keys(COURSES).join(', ')}; sesi is the sesi number.`;
 
