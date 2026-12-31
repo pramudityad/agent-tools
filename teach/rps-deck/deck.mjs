@@ -11,6 +11,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { MOTION_LANGS, motionAsMarkdown, motionBlocks, motionBlockErrors, renderMotionBlock } from './motion.mjs';
 
 // ── spec grammar ──────────────────────────────────────────────────────────────
 
@@ -243,6 +244,15 @@ export function validate(spec) {
     }
   }
 
+  for (const slide of slides) {
+    if (motionBlocks(slide.konten).length > 1) {
+      errors.push({ line: slide.line, slide: slide.n, message: `slide ${slide.n} has more than one motion block — one per slide, so each runs its own clicks` });
+    }
+    for (const block of motionBlocks(slide.konten)) {
+      for (const message of motionBlockErrors(block)) errors.push({ line: slide.line, slide: slide.n, message: `slide ${slide.n} ${message}` });
+    }
+  }
+
   errors.push(...englishSlideErrors(spec));
   return errors;
 }
@@ -278,9 +288,22 @@ const requireWorkspace = (name) => createRequire(join(REVEAL_DIR, 'package.json'
 
 const escapeHtml = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-/** Markdown in KONTEN to HTML at build time, so the deck needs no Markdown runtime. */
-function markdownToHtml(markdown) {
-  return requireWorkspace('marked').marked.parse(markdown, { async: false, breaks: true });
+/**
+ * Markdown in KONTEN to HTML at build time, so the deck needs no Markdown runtime. A motion fence
+ * (`quiz`, `steps`, `story`, ADR 0012) renders as fragments, or as the still page when `still` is set.
+ */
+function markdownToHtml(markdown, { still = false } = {}) {
+  const marked = new (requireWorkspace('marked').Marked)({ async: false, breaks: true });
+  const inline = (text) => marked.parse(text, { async: false, breaks: true });
+  marked.use({
+    renderer: {
+      code(token) {
+        if (!MOTION_LANGS.includes(token.lang)) return false;
+        return renderMotionBlock({ lang: token.lang, body: token.text }, { still, inline });
+      },
+    },
+  });
+  return marked.parse(markdown, { async: false, breaks: true });
 }
 
 /** The deck languages `build` can emit. The naskah itself is always English. */
@@ -333,6 +356,10 @@ export function translationErrors(spec, data, lang) {
       errors.push({ ...at, message: `slide ${slide.n} has no ${lang} translation — run translate to add it` });
       continue;
     }
+    if (lang !== 'en' && motionBlocks(slide.konten).length) {
+      errors.push({ ...at, message: `slide ${slide.n} has a motion block, which the ${lang} deck does not render yet` });
+      continue;
+    }
     if (entry.sha !== slideSha(slide)) {
       errors.push({ ...at, message: `slide ${slide.n} translation is stale — the English changed; re-translate that slide` });
       continue;
@@ -355,8 +382,8 @@ function slideMarkdown(texts, audience) {
  * The slide's HTML in the deck language. bilingual puts English and Indonesian side by side in two
  * columns: stacked, the second language runs off the 720px slide.
  */
-function slideHtml(slide, audience, lang, translations) {
-  const html = (language) => markdownToHtml(slideMarkdown(textsOf(slide, language, translations), audience));
+function slideHtml(slide, audience, lang, translations, still) {
+  const html = (language) => markdownToHtml(slideMarkdown(textsOf(slide, language, translations), audience), { still });
   if (lang !== 'bilingual') return html(lang);
   return `<div class="bilingual"><div class="en">${html('en')}</div><div class="translation" lang="id">${html('id')}</div></div>`;
 }
@@ -371,7 +398,7 @@ function notesText(slide) {
  * One entry per output page, in order: a unit divider, then a slide. Both the reveal HTML
  * and the print PDF read from this list, so the two cannot disagree about the sequence.
  */
-function pagesOf(spec, audience, lang, translations) {
+function pagesOf(spec, audience, lang, translations, still) {
   const pages = [];
   let unit = '';
   for (const slide of spec.slides) {
@@ -380,7 +407,7 @@ function pagesOf(spec, audience, lang, translations) {
       pages.push({ divider });
     }
     if (slide.unit) unit = slide.unit;
-    pages.push({ n: slide.n, hold: slide.hold, html: slideHtml(slide, audience, lang, translations), notes: notesText(slide) });
+    pages.push({ n: slide.n, hold: slide.hold, html: slideHtml(slide, audience, lang, translations, still), notes: notesText(slide) });
   }
   return pages;
 }
@@ -411,7 +438,7 @@ export function renderRevealHtml(spec, { audience = 'instructor', lang = 'en', t
   const js = inlineJs(read(join(dist, 'reveal.js')));
   const notesJs = inlineJs(read(join(dist, 'plugin', 'notes.js')));
   const title = escapeHtml([spec.frontmatter.course, spec.frontmatter.topic].filter(Boolean).join(' · ') || 'Slides');
-  const sections = pagesOf(spec, audience, lang, translations).map(sectionHtml).join('\n');
+  const sections = pagesOf(spec, audience, lang, translations, false).map(sectionHtml).join('\n');
   return `<!doctype html>
 <html lang="${lang === 'id' ? 'id' : 'en'}">
 <head>
@@ -439,7 +466,7 @@ export function renderPrintHtml(spec, { audience = 'student', lang = 'en', trans
   if (!spec.slides.length) throw new Error('renderPrintHtml: naskah has no slides');
   const { dist } = revealWorkspace();
   const css = [readFileSync(join(dist, 'reset.css'), 'utf8'), readFileSync(THEME_CSS, 'utf8')];
-  const pages = pagesOf(spec, audience, lang, translations).map((page) => (page.divider
+  const pages = pagesOf(spec, audience, lang, translations, true).map((page) => (page.divider
     ? `<section class="section-divider print-page"><h1>${escapeHtml(page.divider)}</h1></section>`
     : `<section class="print-page${page.hold ? ' hold' : ''}">\n${page.html}\n</section>`));
   return `<!doctype html>
@@ -624,7 +651,7 @@ export function renderMateri(text) {
   for (const slide of spec.slides) {
     out.push(`## ${slide.n} · ${slide.title}`, '');
     if (slide.hold) out.push('*Tahan di layar selama blok kerja.*', '');
-    out.push(slide.kontenMahasiswa || slide.konten, '');
+    out.push(motionAsMarkdown(slide.kontenMahasiswa || slide.konten), '');
   }
   return out.join('\n');
 }
