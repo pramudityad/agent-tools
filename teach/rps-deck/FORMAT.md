@@ -125,3 +125,26 @@ Each of these has cost a real authoring session.
   unrelated.
 - **Use absolute paths.** A shell's working directory persists between calls; relative
   paths in a later write resolve somewhere you did not intend.
+
+## Motion blocks (ADR 0012)
+
+A KONTEN can hold one fenced block, `quiz`, `steps` or `story`, with JSON inside. The instructor deck
+plays it click by click; the student PDF shows it whole. One motion block per slide. Motion slides are
+English only.
+
+```
+**KONTEN**
+Round one: what does SUM say?
+
+```quiz
+{"question": "Four orders, one shipped in two parcels. What does SUM say after the JOIN?",
+ "options": ["1,000K", "1,300K", "2,000K", "An error"], "answer": 1,
+ "why": "**Order #2 is counted twice.** Group parcels before the JOIN."}
+```
+```
+
+- `quiz`: `question`, `options` (2–4), `answer` (index from 0), `why`. One click highlights the answer and shows `why`.
+- `steps`: array of `{"title", "body"}`, 1–4 items. One click per item.
+- `story`: array of `{"who", "say"}`, 1–6 items. One click per beat.
+
+`check` reports invalid JSON, a wrong answer index, or a count outside the limit, and names the slide.

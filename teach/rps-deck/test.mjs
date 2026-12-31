@@ -23,7 +23,7 @@ function run(args, cwd, extraEnv = {}) {
   }
 }
 
-import { parseSpec, validate, renderRevealHtml, renderPrintHtml, indonesianWords, englishSlideErrors, scanResiduals, restamp, renderMateri, approve, approvalState, parseRps, extract, applyMap, checkSlotTruth, checkVerbatimSubCpmk, slideLoadAdvisories, LOAD_THRESHOLDS } from './deck.mjs';
+import { parseSpec, validate, slideSha, translationErrors, renderRevealHtml, renderPrintHtml, indonesianWords, englishSlideErrors, scanResiduals, restamp, renderMateri, approve, approvalState, parseRps, extract, applyMap, checkSlotTruth, checkVerbatimSubCpmk, slideLoadAdvisories, LOAD_THRESHOLDS } from './deck.mjs';
 
 let passed = 0;
 const failed = [];
@@ -1134,6 +1134,78 @@ test('a filled lesson-arc scaffold passes restamp and check', () => {
   const checked = run(['check', file], dirArc);
   assert.equal(checked.status, 0, checked.out);
   assert.match(checked.out, /10 slides, clock consistent/);
+});
+
+// ── motion blocks (ADR 0012) ─────────────────────────────────────────────────
+
+import { motionBlocks, motionBlockErrors } from './motion.mjs';
+
+const motionSpec = (konten) => parseSpec(`---
+course: Test
+session: 1
+topic: Motion
+slot-start: "18:15"
+slot-minutes: 2
+---
+
+### SLIDE 1 · Demo
+**UNIT** — U1 · Motion
+**DUR** 2
+**VISUAL** — v
+**KONTEN**
+${konten}
+**NOTES** \`[min 000 · 18:15]\` Speak.
+`);
+
+const QUIZ = '```quiz\n{"question":"Which?","options":["A","B"],"answer":1,"why":"Because **B**."}\n```';
+
+test('motion: a valid quiz, steps and story block pass validation', () => {
+  const blocks = motionBlocks([QUIZ, '```steps\n[{"title":"t","body":"b"}]\n```', '```story\n[{"who":"Rina","say":"Hi"}]\n```'].join('\n'));
+  assert.deepEqual(blocks.map((b) => b.lang), ['quiz', 'steps', 'story']);
+  for (const block of blocks) assert.deepEqual(motionBlockErrors(block), [], block.lang);
+});
+
+test('motion: check names the block that is broken', () => {
+  const errs = motionBlockErrors({ lang: 'quiz', body: '{"question":"Q","options":["A","B"],"answer":5,"why":"w"}' });
+  assert.match(errs.join(' '), /"answer" must be the index/);
+  assert.match(motionBlockErrors({ lang: 'steps', body: '{nope' })[0], /not valid JSON/);
+  assert.match(motionBlockErrors({ lang: 'story', body: '[]' })[0], /1–6 items/);
+});
+
+test('motion: a slide with two motion blocks is refused, one per slide', () => {
+  const errs = validate(motionSpec(`${QUIZ}\n${QUIZ}`));
+  assert.ok(errs.some((e) => /more than one motion block/.test(e.message)), JSON.stringify(errs));
+});
+
+test('motion: the instructor deck plays a quiz click by click; the student PDF shows it whole', () => {
+  const spec = motionSpec(QUIZ);
+  const live = renderRevealHtml(spec);
+  assert.match(live, /<li class="opt fragment highlight-green" data-fragment-index="1">\s*<p>B<\/p>/, 'answer is a fragment');
+  assert.match(live, /<li class="opt">\s*<p>A<\/p>/, 'wrong options are not fragments');
+  assert.ok(live.includes('<div class="why fade-in fragment" data-fragment-index="1">'), 'reason appears on the same click');
+  const still = renderPrintHtml(spec);
+  assert.match(still, /<li class="opt answer-key">\s*<p>B<\/p>/, 'print marks the answer');
+  assert.ok(!/data-fragment-index/.test(still), 'print has no fragments');
+});
+
+test('motion: steps and story render one fragment per item, all shown in print', () => {
+  const spec = motionSpec('```steps\n[{"title":"One","body":"a"},{"title":"Two","body":"b"}]\n```');
+  const live = renderRevealHtml(spec);
+  assert.ok(live.includes('<div class="step fade-in fragment" data-fragment-index="2"><h3>Two</h3>'));
+  assert.ok(!live.includes('<section class="step'), 'steps are divs, so reveal does not read them as nested slides');
+  assert.ok(!/data-fragment-index/.test(renderPrintHtml(spec)));
+});
+
+test('motion: a Markdown code block that is not a motion kind is unchanged', () => {
+  const page = renderRevealHtml(motionSpec('```mermaid\ngraph TD\n```'));
+  assert.ok(page.includes('<pre><code class="language-mermaid">graph TD'));
+});
+
+test('motion: the Indonesian deck refuses a slide that holds a motion block', () => {
+  const spec = motionSpec(QUIZ);
+  const data = { lang: 'id', slides: { 1: { sha: slideSha(spec.slides[0]), title: 'x', konten: 'y' } } };
+  const errs = translationErrors(spec, data, 'id');
+  assert.ok(errs.some((e) => /motion block, which the id deck does not render/.test(e.message)), JSON.stringify(errs));
 });
 
 if (failed.length) {
