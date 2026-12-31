@@ -716,6 +716,9 @@ export function finalGrade({ tugasIndividu = 0, tugasKelompok = 0, uts = 0, uas 
   return { final, catatan };
 }
 
+/** Track sends unrounded floats (79.35799999999999); its own UI shows two decimals. */
+const round2 = (n) => (n == null ? null : Math.round(n * 100) / 100);
+
 /** The grade rows, refusing a truncated page: a partial class reads like a whole one. */
 export function gradeRows(grade) {
   const rows = grade.data ?? [];
@@ -744,7 +747,7 @@ export function analyseGrade(grade, mappings) {
       const hit = (r.scores ?? []).find((s) => s.grade_composition_class_id === c.id);
       return { score: hit?.score ?? null, manual: hit?.source === 'manual' };
     }),
-    final: r.final_score ?? null,
+    final: round2(r.final_score),
     letter: r.letter_grade || null,
     passed: r.is_passed ?? null,
   }));
@@ -1226,7 +1229,7 @@ commands.recap = async (alias) => {
   const grade = await trackGrade(klass.id);
   const composition = parseComposition(grade.compositions);
   const weights = weightsOf(composition);
-  const trackFinal = new Map(gradeRows(grade).map((r) => [r.user_data_id, r.final_score]));
+  const trackFinal = new Map(gradeRows(grade).map((r) => [r.user_data_id, round2(r.final_score)]));
   const index = await taskIndex(klass.id);
 
   // The mapping table comes first, before any score: if a task lands in the wrong
