@@ -63,6 +63,7 @@ JSON object on **stderr**:
 | `tugas rm <class> <task-id> [--force]` | RISE | refuses while any student has submitted, unless `--force` |
 | `tugas review <class> <task-id> [--all]` | no | lists submissions, submitted-only unless `--all` |
 | `tugas review <class> <task-id> <user-data-id>` | local files | downloads that submission's files + raw JSON, outside the vault |
+| `feedback <class> [--sesi N]` | no | lecturer feedback per sesi from Track; anonymous, responses printed as written |
 | `tugas grade <class> <task-id> <user-data-id> --score N [--feedback F] [--force]` | RISE | writes the task-level score; refuses to overwrite an existing grade unless `--force` |
 
 `<class>` is `BI`, `SDLC`, `WAD` or `DW`. `<sesi>` is the sesi number, not a UUID.

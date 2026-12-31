@@ -28,6 +28,8 @@ import {
   weightsOf,
   analyseGrade,
   renderNilai,
+  feedbackOf,
+  renderFeedback,
 } from './ops.mjs';
 
 let passed = 0;
@@ -559,6 +561,49 @@ test('analyseGrade warns about unmapped components, double-mapped tasks and all-
 
 test('analyseGrade refuses a truncated class', () => {
   assert.throws(() => analyseGrade({ ...GRADE, total_items: 3 }, MAPPINGS), /2 of 3/);
+});
+
+// ── feedback dosen ────────────────────────────────────────────────────────────
+
+const FB_SUMMARY = {
+  submitted_count: 2,
+  participant_count: 25,
+  questions: [
+    { type: 'rating', content: '<p>Seberapa paham kamu?</p>', answered_count: 2,
+      rating_distribution: [{ value: 1, count: 0 }, { value: 2, count: 0 }, { value: 3, count: 0 }, { value: 4, count: 1 }, { value: 5, count: 1 }] },
+    { type: 'free_text', content: '<p>Apa yang belum jelas?</p>', answered_count: 2, texts: ['Contoh teks satu', 'Contoh teks dua'], texts_total: 3 },
+    { type: 'single_choice', content: '<p>Seberapa interaktif?</p>', answered_count: 2,
+      options: [{ label: '(1) pasif', count: 0 }, { label: '(2) cukup', count: 2 }] },
+  ],
+};
+const FB_ROW = { session_number: 4, lecture_schedule_id: 'x', submitted_count: 2, participant_count: 25 };
+
+test('feedbackOf strips html, averages the rating and keeps choice counts', () => {
+  const rep = feedbackOf(FB_ROW, FB_SUMMARY);
+  const [rating, text, choice] = rep.questions;
+  assert.equal(rating.content, 'Seberapa paham kamu?');
+  assert.equal(rating.avg, 4.5);
+  assert.deepEqual(rating.dist, [0, 0, 0, 1, 1]);
+  assert.equal(text.textsTotal, 3);
+  assert.deepEqual(choice.options, [{ label: '(1) pasif', count: 0 }, { label: '(2) cukup', count: 2 }]);
+});
+
+test('feedbackOf reports a rating with no answers as no average, not 0', () => {
+  const rep = feedbackOf(FB_ROW, { ...FB_SUMMARY, questions: [{ type: 'rating', content: 'q', answered_count: 0, rating_distribution: [] }] });
+  assert.equal(rep.questions[0].avg, null);
+});
+
+test('renderFeedback expands responding sesi and lists the empty ones once', () => {
+  const klass = { alias: 'WAD', subject: 'Web Application Development', name: 'WAD09' };
+  const rows = [FB_ROW, { ...FB_ROW, session_number: 5, submitted_count: 0 }];
+  const lines = renderFeedback(klass, rows, [feedbackOf(FB_ROW, FB_SUMMARY)]);
+  assert.ok(lines.includes('Sesi 4 · 2/25 mahasiswa mengisi'), lines.join('\n'));
+  assert.ok(lines.includes('    rata-rata 4.50 dari 2 · 1:0 2:0 3:0 4:1 5:1'));
+  assert.ok(lines.includes('    … 1 lagi tidak ditampilkan'));
+  assert.ok(lines.includes('    2 × (2) cukup'));
+  assert.ok(lines.includes('1 dari 2 sesi sudah ada respons.'));
+  assert.ok(lines.includes('Belum ada respons: sesi 5.'));
+  assert.ok(!lines.some((l) => l.startsWith('Sesi 5 ·')));
 });
 
 // ── summary ───────────────────────────────────────────────────────────────────

@@ -1205,6 +1205,86 @@ commands.nilai = async (alias) => {
   for (const line of report) say(line);
 };
 
+// ── feedback dosen (ADR 0008 read path) ───────────────────────────────────────
+
+const stripHtml = (v) => String(v ?? '').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim();
+
+/** One sesi's session-feedback summary → the answers the report prints. Anonymous by design: Track sends no names. */
+export function feedbackOf(row, summary) {
+  const questions = (summary.questions ?? [])
+    .filter((q) => !q.is_deleted)
+    .map((q) => {
+      const base = { type: q.type, content: stripHtml(q.content), answered: q.answered_count ?? 0 };
+      if (q.type === 'rating') {
+        const dist = q.rating_distribution ?? [];
+        const total = dist.reduce((sum, d) => sum + d.count, 0);
+        const avg = total ? dist.reduce((sum, d) => sum + d.value * d.count, 0) / total : null;
+        return { ...base, avg, dist: dist.map((d) => d.count) };
+      }
+      if (q.type === 'free_text') {
+        const texts = (q.texts ?? []).map(stripHtml);
+        return { ...base, texts, textsTotal: q.texts_total ?? texts.length };
+      }
+      return { ...base, options: (q.options ?? []).map((o) => ({ label: stripHtml(o.label), count: o.count ?? 0 })) };
+    });
+  return {
+    n: row.session_number,
+    submitted: summary.submitted_count ?? row.submitted_count ?? 0,
+    of: summary.participant_count ?? row.participant_count ?? 0,
+    questions,
+  };
+}
+
+/** The feedback report as lines. Sesi without any response are listed once, not expanded. */
+export function renderFeedback(klass, rows, reports) {
+  const byN = new Map(reports.map((r) => [r.n, r]));
+  const lines = [`${klass.alias} — ${klass.subject} (${klass.name}) · feedback dosen dari mahasiswa`, ''];
+  for (const row of rows) {
+    const rep = byN.get(row.session_number);
+    if (!rep || !rep.submitted) continue;
+    lines.push(`Sesi ${row.session_number} · ${rep.submitted}/${rep.of} mahasiswa mengisi`);
+    for (const q of rep.questions) {
+      if (q.type === 'rating') {
+        const dist = q.dist.map((n, i) => `${i + 1}:${n}`).join(' ');
+        lines.push(`  ${q.content}`);
+        lines.push(`    rata-rata ${q.avg === null ? '-' : q.avg.toFixed(2)} dari ${q.answered} · ${dist}`);
+      } else if (q.type === 'free_text') {
+        lines.push(`  ${q.content}`);
+        for (const t of q.texts) lines.push(`    - ${t}`);
+        if (q.textsTotal > q.texts.length) lines.push(`    … ${q.textsTotal - q.texts.length} lagi tidak ditampilkan`);
+      } else {
+        lines.push(`  ${q.content}`);
+        for (const o of q.options.filter((x) => x.count > 0)) lines.push(`    ${o.count} × ${o.label}`);
+      }
+    }
+    lines.push('');
+  }
+  const answered = rows.filter((r) => r.submitted_count > 0).length;
+  const empty = rows.filter((r) => !r.submitted_count).map((r) => r.session_number);
+  lines.push(`${answered} dari ${rows.length} sesi sudah ada respons.`);
+  if (empty.length) lines.push(`Belum ada respons: sesi ${empty.join(', ')}.`);
+  lines.push('Respons anonim: Track tidak mencantumkan nama mahasiswa.');
+  return lines;
+}
+
+commands.feedback = async (alias, ...rest) => {
+  const cached = await cache();
+  const klass = resolveClass(cached, alias);
+  const only = flagValue(rest, '--sesi');
+  const page = await api('GET', `/v1/lecturer/lecture-class/${klass.id}/session-feedback/sessions?page=1&page_size=50&order_by=date&sort=asc`);
+  const rows = page.data ?? [];
+  if (page.total_items > rows.length) fail('http_error', `Track returned ${rows.length} of ${page.total_items} sesi — refusing a partial report`);
+  const picked = only === undefined ? rows : rows.filter((r) => r.session_number === Number(only));
+  if (only !== undefined && !picked.length) fail('not_found', `${klass.alias} has no sesi ${only}`);
+  const reports = [];
+  for (const row of picked) {
+    if (!row.submitted_count && only === undefined) continue;
+    const summary = await api('GET', `/v1/lecturer/lecture-class/${klass.id}/session-feedback/sessions/${row.lecture_schedule_id}/summary`);
+    reports.push(feedbackOf(row, summary));
+  }
+  for (const line of renderFeedback(klass, picked, reports)) say(line);
+};
+
 // ── recap (ADR 0007) ──────────────────────────────────────────────────────────
 
 /**
@@ -1649,6 +1729,7 @@ const USAGE = `rise-ops — run and record a Cakrawala sesi
     --score N [--feedback "…"] [--force]              write a grade; refuses to overwrite one without --force
 
   nilai <class>                        read-only nilai akhir, komposisi and warnings from Track
+  feedback <class> [--sesi N]           read-only lecturer feedback from students, anonymous
   recap <class>                        read-only final-grade proposal, compared with Track
 
 class is one of ${Object.keys(COURSES).join(', ')}; sesi is the sesi number.`;
