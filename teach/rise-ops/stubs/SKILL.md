@@ -198,6 +198,12 @@ to parse it yourself. A `.zip` is auto-extracted one level into a `contents/` su
   bundle, 163 successful posts). `task_log_id` comes from the GET review response — a student
   who has not submitted has none, and `grade` refuses rather than guessing.
 
+## Feedback dosen
+
+Students answer a "Lecturer Feedback" form after each sesi. `rise-ops feedback <class>` prints
+the answers from Track (ADR 0008): ratings with averages, choice counts and the free-text
+comments. Responses are anonymous. Use `--sesi N` for one sesi. Read-only.
+
 ## Grading flow (Tugas → UTS/UAS → recap)
 
 The full loop, fetch → draft → approve → post → recap (ADR 0007). RISE is the score of

@@ -15,6 +15,7 @@ rise-ops brief BI            # Zoom link, roster, at-risk, artefak due
 rise-ops attendance zoom BI 3 participants.csv
 rise-ops acara BI 3 --end    # berita acara from the Naskah, then close
 rise-ops material BI 3 "Sesi 03 - Slides.pdf"   # publish the student deck to Materi
+rise-ops feedback BI                       # student feedback on the lecturer, from Track
 rise-ops register BI
 rise-ops nilai BI                               # nilai akhir and komposisi from Track
 rise-ops recap BI                               # proposal compared with Track
