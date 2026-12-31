@@ -7,11 +7,12 @@ description: >-
   RISE portal. Triggered by phrases such as "isi absen sesi N", "tutup sesi", "berita acara",
   "realisasi materi", "upload materi", "publish deck ke RISE", "siapa yang belum hadir",
   "brief kelas besok", "apa yang belum beres", "cek tugas mahasiswa", "download tugas",
-  "review submission", "grade tugas", or a Zoom participants CSV handed over for a class.
+  "review submission", "grade tugas", "cek nilai di Track", "nilai akhir", "komposisi nilai",
+  "bobot nilai", or a Zoom participants CSV handed over for a class.
   Also use to regenerate the attendance register. NOT for: writing an RPS, building slides or
-  a naskah (that is rps-deck), or entering nilai akhir (that is SEVIMA SIAKAD, a different
-  system this tool deliberately does not touch — task-level tugas scores are a different,
-  RISE-native thing this tool does write).
+  a naskah (that is rps-deck), or entering nilai akhir (the lecturer does that in Track; this
+  tool only reads it, and task-level tugas scores are a different, RISE-native thing it does
+  write).
 ---
 
 # rise-ops — run and record a sesi
@@ -19,9 +20,9 @@ description: >-
 `rise-ops` talks to RISE (`rise.cakrawala.ac.id`), the LMS. It marks attendance, writes the
 berita acara, opens and closes sesi, and keeps a local attendance register.
 
-It does **not** write nilai akhir — the final academic record lives in SEVIMA SIAKAD, a
-separate system with separate auth. See `docs/adr/0001-rise-is-not-siakad.md`. It *does*
-write the task-level tugas score (`tugas grade`, below) — a different, RISE-native thing.
+It never writes nilai akhir. The academic record is Track (`track.cakrawala.ac.id`), which
+this tool only reads (`nilai`, `recap`). See `docs/adr/0008-track-is-the-academic-record.md`.
+It *does* write the task-level tugas score (`tugas grade`, below), a RISE-native thing.
 
 Read `~/.agent-tools/teach/rise-ops/CONTEXT.md` before the first command of a session, and the
 vault's `02-Projects/Cakrawala/CONTEXT.md` for teaching vocabulary.
@@ -201,7 +202,7 @@ to parse it yourself. A `.zip` is auto-extracted one level into a `contents/` su
 
 The full loop, fetch → draft → approve → post → recap (ADR 0007). RISE is the score of
 record; the ledger is only a working draft; the lecturer approves before anything posts;
-nilai akhir stays a manual step in SEVIMA SIAKAD.
+nilai akhir stays a manual step in Track.
 
 1. **Fetch.** `tugas list <class>` to see the tasks, then `tugas review <class> <task-id>
    --all` per task (who submitted, who is graded), then `tugas review <class> <task-id>
@@ -224,12 +225,17 @@ nilai akhir stays a manual step in SEVIMA SIAKAD.
    rise-ops recap BI
    ```
 
-   Read-only and built live from RISE (task scores + attendance) — never from the ledger, so
+   Read-only and built live from RISE (task scores + attendance), never from the ledger, so
    nothing can drift. It prints the task→category mapping first (sesi 8 → UTS, sesi 16 →
    UAS, title contains "kelompok" → Tugas Kelompok, else Tugas Individu) — **check that
    mapping before trusting the numbers**. Tugas averages count a missing submission as 0.
-   Weights are the constant 25/25/20/20/10 (UTS / UAS / tugas individu / tugas kelompok /
-   kehadiran). Writes `~/.config/cakrawala/grades/<CLASS>-recap.csv`.
+   Weights come from the class's komposisi in Track and are printed. An unknown component or
+   a total other than 100 stops the command. `track` is Track's final and `selisih` is recap
+   minus Track. Writes `~/.config/cakrawala/grades/<CLASS>-recap.csv`.
+
+   To see what Track holds, run `rise-ops nilai BI`. A `-` score is blank, not 0, and `M`
+   marks a manual entry. Relay the warnings: components with no RISE mapping, a task feeding
+   two components, and students with every non-attendance score blank.
 
    The `catatan` column **flags** RPS rules, never applies them: kehadiran < 75% (blokir
    UAS), susulan maks 80, remediasi maks 60, UAS < 50. The lecturer decides what to do.

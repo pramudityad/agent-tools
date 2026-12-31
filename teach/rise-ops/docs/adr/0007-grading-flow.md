@@ -2,6 +2,9 @@
 
 **Status:** accepted · 2026-10-18
 
+**Amendment 2026-12-31:** weights now come from each class's komposisi in Track, and nilai akhir
+is entered in Track, not SEVIMA. See ADR 0008.
+
 ## Context
 
 Grading happens in pieces that work: `tugas review` and `tugas grade` post to

@@ -2,7 +2,7 @@
 
 Run and record a Cakrawala sesi against the RISE portal: attendance, berita acara, session
 open/close, a pre-class briefing, publishing the deck to Materi, and a local attendance
-register.
+register. It also reads nilai akhir from Track.
 
 Sibling to [`rps-deck`](../rps-deck), which *builds* the sesi this one *runs*.
 
@@ -16,14 +16,17 @@ rise-ops attendance zoom BI 3 participants.csv
 rise-ops acara BI 3 --end    # berita acara from the Naskah, then close
 rise-ops material BI 3 "Sesi 03 - Slides.pdf"   # publish the student deck to Materi
 rise-ops register BI
+rise-ops nilai BI                               # nilai akhir and komposisi from Track
+rise-ops recap BI                               # proposal compared with Track
 rise-ops tugas list SDLC                        # RISE tasks vs each Sesi NN - Tugas.md
 rise-ops tugas publish SDLC 3                   # create or update that sesi's task
 ```
 
 ## What it will not do
 
-- **Write grades.** RISE has no final-grade surface; nilai akhir lives in SEVIMA SIAKAD, a
-  different system with different auth. See `docs/adr/0001-rise-is-not-siakad.md`.
+- **Write nilai akhir.** Track (`track.cakrawala.ac.id`) is the academic record. This tool
+  reads it, and the lecturer enters, locks and announces grades there. See
+  `docs/adr/0008-track-is-the-academic-record.md`.
 - **Guess attendance.** An unmarked student stays unmarked until a roll source says
   otherwise (`docs/adr/0003-no-roll-no-write.md`).
 - **Fuzzy-match a name.** Zoom rows bind to the roster on exact equality or land in a
@@ -46,6 +49,6 @@ Obsidian vault, which auto-commits to a remote.
 | :--- | :--- |
 | `CONTEXT.md` | vocabulary, auth, and the portal fields that look like data but are not |
 | `CONTRACT.md` | exit codes, write semantics, stable stdout |
-| `docs/adr/` | the four decisions that shape the tool |
+| `docs/adr/` | the decisions that shape the tool |
 
-`node test.mjs` — 25 hermetic tests, no network.
+`node test.mjs` runs hermetic tests with no network.
