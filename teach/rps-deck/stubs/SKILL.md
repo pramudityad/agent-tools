@@ -131,6 +131,19 @@ Concrete, previously-hit pitfalls worth reading before repeating them, one topic
 - The berita acara §7 table `rise-ops` reads verbatim: `naskah-section7-and-rise-records.md`.
 - A star-schema lab producing a paste-ready DBML diagram: `star-schema-dbdiagram.md`.
 
+## Images in slides
+
+A diagram embedded via `![alt](file.png)` in KONTEN is supported, but reveal's core CSS sets
+section `img` to `position: absolute; width/height: 100%` — the image escapes the slide flow,
+covers the other content, and stretches with `object-fit: fill`. Fix this ONLY in
+`theme/cakrawala.css` (the rule pins images back to the flow: `position: static`,
+`object-fit: contain`, `max-height` cap) — never patch the generated `Slides.html`, which the
+next `build` overwrites. After any image-bearing build, validate the render PROGRAMMATICALLY,
+not by eye alone: load the HTML in the reveal workspace's Chromium and measure the img element
+(`getBoundingClientRect` vs `naturalWidth/Height` for aspect, computed `object-fit`/`position`,
+and rect-vs-table overlap on the same slide). This is also the QA path when the vision
+service is unavailable — layout truth is in the DOM, not in a screenshot.
+
 ## Standing rules
 
 - Slide text is English. Titles, UNIT, KONTEN and KONTEN-MAHASISWA are checked, and `check` and `build`
