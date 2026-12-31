@@ -56,14 +56,17 @@ JSON object on **stderr**:
 | `session <start\|end> <class> <sesi>` | RISE | |
 | `qr <class> <sesi>` | RISE | opens QR attendance |
 | `register <class>` | local file | `~/.config/cakrawala/registers/<CLASS>-kehadiran.md` |
+| `nilai <class>` | no | reads Track: lock and announce state, komposisi, scores, warnings |
+| `recap <class>` | local file | `~/.config/cakrawala/grades/<CLASS>-recap.csv`; weights from Track |
 | `tugas list <class> [--sesi N]` | no | counts RISE tasks against each `Sesi NN - Tugas.md` |
 | `tugas publish <class> <sesi>` | RISE | creates or updates from the sesi's Tugas file; refuses `group` |
 | `tugas rm <class> <task-id> [--force]` | RISE | refuses while any student has submitted, unless `--force` |
 | `tugas review <class> <task-id> [--all]` | no | lists submissions, submitted-only unless `--all` |
 | `tugas review <class> <task-id> <user-data-id>` | local files | downloads that submission's files + raw JSON, outside the vault |
+| `feedback <class> [--sesi N]` | no | lecturer feedback per sesi from Track; anonymous, responses printed as written |
 | `tugas grade <class> <task-id> <user-data-id> --score N [--feedback F] [--force]` | RISE | writes the task-level score; refuses to overwrite an existing grade unless `--force` |
 
-`<class>` is `BI`, `SDLC` or `WAD`. `<sesi>` is the sesi number, not a UUID.
+`<class>` is `BI`, `SDLC`, `WAD` or `DW`. `<sesi>` is the sesi number, not a UUID.
 
 ## Stdout stability
 

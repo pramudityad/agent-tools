@@ -63,15 +63,15 @@ RISE goes through `rise-ops tugas publish` / `material`.
 - **Nilai / grading** — "grade tugas", "rekap nilai", "nilai UTS/UAS", drafting the ledger or
   running the final recap: read the **Grading flow** section of
   `~/.agent-tools/teach/rise-ops/stubs/SKILL.md` (fetch → draft ledger → lecturer approves → post
-  → `rise-ops recap`, ADR 0007). RISE is the score of record; the SEVIMA entry is typed by
-  hand; nilai akhir itself stays out of scope (see Out of scope below).
+  → `rise-ops recap`, ADR 0007). RISE is the score of record for tasks. Read nilai akhir with `rise-ops nilai`;
+  the lecturer enters it in Track (see Out of scope below).
 
 ## Out of scope
 
-This router — and every tool it routes to — never writes nilai akhir. That record lives in
-SEVIMA SIAKAD, a separate system this harness deliberately does not touch (`rise-ops` ADR
-0001). `rise-ops tugas grade` is the one score this harness does write, and it is a
-RISE-native task score, not nilai akhir — do not conflate the two.
+This router and every tool it routes to never write nilai akhir. That record lives in Track
+(`track.cakrawala.ac.id`), which `rise-ops` only reads (ADR 0008). `rise-ops tugas grade` is
+the one score this harness does write, and it is a RISE-native task score, not nilai akhir.
+Do not conflate the two.
 
 ## Real slot
 
